@@ -1,11 +1,11 @@
 --- imnesvale\imnesvale.tp2
-+++ "b/E:\\Modding\\Baldur's Gate 2\\BWS-FR-Fixpack\\BWS-FR-Fixpack\\imnesvale\\imnesvale.tp2"	
-@@ -2,7 +2,7 @@ BACKUP ~imnesvale/backup~
++++ imnesvale\imnesvale.tp2
+@@ -2,7 +2,7 @@
  //AUTHOR ~Duality (Dualities.Shadow@gmail.com)~
  SUPPORT ~Spellhold Studios at http://www.shsforums.net/topic/32419-ds-odd-quest-mod/~
  
--VERSION ~v2.2~
-+VERSION ~v2.2 BWS-FR Fix~
+-VERSION ~v2.2.2~
++VERSION ~v2.2.2 BWS-FR Fix~
  
  README ~imnesvale/readme/imnesvale-readme.txt~
-
+ 
