@@ -1,0 +1,10 @@
+--- SubtleD_Spell_Tweaks\lang\english\setup.tra
++++ SubtleD_Spell_Tweaks\lang\english\setup.tra
+@@ -1837,3 +1837,7 @@
+ @150003 = ~5 rounds~ //original
+ @150004 = ~10 rounds~ //replacement
+ 
++// Choose familiar UI
++@150100 = ~Choose a familiar from the following options. This choice is permanent.~ // tip
++@150101 = ~Choose a familiar from the following options~ // title
++@150102 = ~This choice is permanent~ // label
