@@ -1,5 +1,0 @@
-
-
-Ensuite, les offsets mis à zero dans tous les fichiers cre seront remplaces.
-
-

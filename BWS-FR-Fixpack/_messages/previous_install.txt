@@ -1,5 +1,0 @@
-Installation precedente du Fixpack detectee !
-Ce Fixpack ne peut pas etre installe plusieurs fois.
-Si vous etes certain de ne pas l'avoir execute auparavant, essayez de rechercher un fichier
-BWP_Fixpack.installed dans le repertoire actuel et supprimez-le.
-
