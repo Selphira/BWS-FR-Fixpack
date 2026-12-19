@@ -9,7 +9,7 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 #### Corrections de bugs
 
-- Alora v2.0.0
+- Alora v2.1
   - Correction de la patte de lapin qui pouvait être retirée du personnage
 
 - Alsaahir kit for BG2 v5.0
@@ -36,9 +36,6 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 - Expanded Thief Stronghold v3.0.0
   - Correction de la référence d'une créature dans certaines conditions. (merci [@TotoR115](https://github.com/TotoR115) : https://github.com/SpellholdStudios/Expanded_Thief_Stronghold/issues/2)
-
-- Gavin NPC v14
-  - Correction de la vérification d'une variable (merci [@AngelGryph](https://github.com/AngelGryph) : https://github.com/Gibberlings3/Gavin_BG/commit/a85c8c8fd9d67eb46fc81faa6dfd86098013747b)
 
 - Hanna NPC v2.5
   - Le code de gestion de la transition du PNJ était inclu dans le composant 6 au lieu du composant 0.
@@ -84,7 +81,7 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 - Song and Silence v16
   - Mise à jour du fichier fl#add_kit_ee.tpa v1.1.3 => v1.1.5
 
-- Spell Revision v4.19rc5
+- Spell Revision v4.21
   - Correction d'un crash lorsqu'un piège touche une créature immunisée (merci [@Person](https://www.gibberlings3.net/profile/13649-person/) : https://www.gibberlings3.net/forums/topic/38508-bug-in-sr-v4-beta-in-watchers-keep/#findComment-349423)
 
 - Spiritwalker - A Shaman Shapeshifter Kit v1.4
@@ -92,10 +89,6 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 - Stratagems v35.21
   - Correction d'un problème où un item WIZARD_S.itm était ajouté dans certains magasins.
-  - Correction de la compétence utilisée par l'objet "dw#kob01" qui était "Epée longue" au lieu de "Dague"
-  - Correction d'un problème où certains parchemins aléatoires pouvaient lancer un sort incorrect (merci [@DavidW](https://www.gibberlings3.net/profile/1067-davidw/) : https://www.gibberlings3.net/forums/topic/38932-possible-unintentional-behavior-with-the-wider-selection-of-random-scrolls-component-for-bg2ee/#findComment-345817)
-  - Correction d'une référence à une chaîne dans use_iwd_chromatic_orb et use_iwd_color_spray (merci [@Ychap](https://github.com/Ychap) : https://github.com/Gibberlings3/SwordCoastStratagems/pull/87)
-  - Correction de la distribution des projectiles dans use_iwd_call_lightning (merci [@Ychap](https://github.com/Ychap) : https://github.com/Gibberlings3/SwordCoastStratagems/pull/88)
 
 - The Beaurin Legacy v5.3
   - Correction de références à Haer'Dalis dans un dialogue : Haer'Dalis => HaerDalis
@@ -108,16 +101,8 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
     - Correction du type de compétence : "Épée longue" => "Épée à deux mains"
     - Correction du parameter2 de l'opcode 115 : 4 => 0
 
-- Themed Tweaks v0.4
-  - Correction de la référence d'une custscene : #LCWBQ030 => #LCWBQ03
-  - Correction du dialogue d'Ellesime qui ne lance plus la transition (merci [@JohnBob](https://www.baldursgateworld.fr/memberlist.php?mode=viewprofile&u=16284) https://www.baldursgateworld.fr/viewtopic.php?p=518781#p518781)
-
 - Unfinished Business v29
-  - Correction d'un problème avec la quête de l'Illithium (merci [@cnieuweboer](https://github.com/cnieuweboer) : https://github.com/Pocket-Plane-Group/UnfinishedBusiness/issues/50)
   - Correction d'un problème avec la quête du kidnapping de Boo (merci [@https://github.com/Frenzgyn](https://github.com/Frenzgyn) : https://github.com/Pocket-Plane-Group/UnfinishedBusiness/issues/44)
-
-- Wheels of Prophecy v8.5
-  - Corrections (merci [@abalabokhin](https://github.com/abalabokhin) : https://github.com/abalabokhin/WheelsOfProphecy/commit/4266f3f5e6e6b11f7f16d5f2bcd4dca17c3f382d et https://github.com/abalabokhin/WheelsOfProphecy/commit/701bb3b91ace1582939e4704a0a3b4921c68790d)
 
 #### Corrections de compatibilité
 
@@ -132,7 +117,7 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
   - Compatibilité avec EET en supprimant, dans les scripts, les références aux sorts qui n'existent pas.
   - Compatibilité avec EET en déplaçant la zone du Cercle Druidique pour qu'il ne chevauche plus la zone de Bois Manteau (merci [@GraionDilach](https://github.com/GraionDilach) : https://github.com/SpellholdStudios/Check_the_Bodies/pull/17)
 
-- Duality's Odd Quest Mod (or simply Imnesvale) v2.3
+- Duality's Odd Quest Mod (or simply Imnesvale) v2.2.2
   - Compatibilité avec EET en supprimant, dans les scripts, les références aux sorts qui n'existent pas.
 
 - Gerri's BGT NPC Portraits v3.1
@@ -157,16 +142,13 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
   - Remplacement des RemoveSpellRES(S:RES*,O:Target) par ActionOverride(O:Actor*,RemoveSpellRES(S:RES*))
     La nouvelle signature de RemoveSpellRES() provoque des erreurs pour les mods installés après
 
-- Stratagems v35.21
-  - Compatibilité avec "The Enhanced Edition Fixpack" alpha 2 (merci [@CamDawg](https://github.com/CamDawg) : https://github.com/Gibberlings3/SwordCoastStratagems/pull/86)
-  
 - The Darkest Day (EE-compatible) v1.3.1
   - Compatibilité avec "BP-BGT-Worldmap" v13 : Mise à jour du postionnement des icônes sur la carte (merci [@Roberciiik](https://github.com/Roberciiik) : https://github.com/Roberciiik/TDDz/commit/db853da7808527edfbccefc8e0ed28bbfdbc3154)
   - Compatibilité avec "BGGO" : Ajout d'un nouveau composant pour utiliser les cartes de BGGO (merci [@weigo87](https://github.com/weigo87/TDDz/commits?author=weigo87) : https://github.com/weigo87/TDDz/commit/317de92cdbfdeb64219d076789dd6023f5b346c8)
 
 #### Traductions et corrections d'orthographe
 
-- 5E-style spellcasting v2.5.1
+- 5E-style spellcasting v2.7.2
   - Traductions des quelques lignes manquantes
   - Correction de l'altération des descriptions de certains kits de barde ajoutés par Might & Guile 
 
@@ -176,7 +158,7 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 - Check the Bodies v3.0
   - Correction de l'encodage du fichier wsetup.tra
 
-- Faiths & Powers: Gods of the Realms v0.91.3
+- Faiths & Powers: Gods of the Realms v0.91.4
   - Mise à jour de la traduction (merci [@mleduque](https://github.com/mleduque) : https://github.com/UnearthedArcana/Faiths_and_Powers/pull/170)
 
 - Made in heaven: Encounters & Quests
@@ -194,23 +176,14 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 - Sheena, a Half Dragon Tale NPC v2.6
   - Correction de l'encodage des fichiers de traduction
 
-- SubtleD's Spell Tweaks v2.7.2
+- SubtleD's Spell Tweaks v2.9.2
   - Mise à jour de la traduction (merci [@mleduque](https://github.com/mleduque) : https://github.com/subtledoctor/SubtleD_Spell_Tweaks/pull/15)
 
 - The Darkest Day 1.3.1
   - Suppression des voix anglaises
 
-- Thalantyr Item Upgrade v4.5.1
-  - Corrections de la traduction
-
-- Unfinished Business v29
-  - Mise à jour de la traduction
-
-- Unique Artifacts v7.13
-  - Ajout de la traduction
-
 - Wheels of Prophecy v8.5
-  - Trafication de 2 chaînes manquantes (merci [@abalabokhin](https://github.com/abalabokhin) : https://github.com/abalabokhin/WheelsOfProphecy/commit/78e395efe26eea6c3e94ea3c49da26970a8cf222)
+  - Traduction de 2 chaînes (@3180 et @3181) restées en anglais dans la version française (merci [@abalabokhin](https://github.com/abalabokhin) : https://github.com/abalabokhin/WheelsOfProphecy/commit/78e395efe26eea6c3e94ea3c49da26970a8cf222)
 
 #### Patchs repris et adaptés du BiG World Fixpack
 
