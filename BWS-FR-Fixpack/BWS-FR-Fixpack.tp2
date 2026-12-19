@@ -42,15 +42,25 @@
 //       _depends_not/   =>  process subdirs for which a matching mod is not present
 //
 //
-// The script can be run multiple times; it will record in the BWP_Fixpack.installed
-// file the mod folders that it has patched, and will skip those folders when re-run
+// Each patch is first tested without changing anything (patch --dry-run):
+//
+//       applied             =>  the test succeeded and the patch was applied
+//       already integrated  =>  the target file already contains the fix
+//       skipped             =>  the patch does not apply (different mod version, missing file);
+//                               the target file is left untouched
+//
+// A summary is displayed at the end, with a WeiDU warning if any patch was skipped.
+// The details of the tests are recorded in _ApplyPatches_verbose.log.
+//
+// The script can be run multiple times: mods processed without any skipped patch are recorded in
+// the BWP_Fixpack.installed file and will be skipped when re-run. The others are processed again.
 //
 // Contribution from AstroBryGuy:  Added CRLF->LF translation script for OSX and Linux.
 // The patch utility on Linux/OSX expects lines to end only with line feed (LF). Windows uses
 // carriage-return line-feed (CRLF). patch tries to be smart and automatically converts the
 // .patch files to LF, stripping out the CR. However, a mod's files will still use CRLF, so
 // patch will fail. This adds a call to a shell script that pre-processes the file to be patched,
-// changing CRLF to LF.
+// changing CRLF to LF. The original files are restored if the patch is not applied.
 
 BACKUP ~weidu_external/backup/bws-fr-fixpack~
 AUTHOR ~agb1 on shsforums.net, gibberlings3.net or forums.beamdog.com~
@@ -75,53 +85,19 @@ ALWAYS
 
 	// platform specific syntax and utilities
 	ACTION_IF (~%WEIDU_OS%~ STR_EQ ~win32~) THEN BEGIN
-		OUTER_TEXT_SPRINT os_slash ~\~
 		OUTER_TEXT_SPRINT os_quote ~"~
-		OUTER_TEXT_SPRINT DISPLAY_FILE_CMD ~type~
 		OUTER_TEXT_SPRINT PATCH_CMD ~%FIXPACK%\_utils\patch.exe -p0 -f --verbose --no-backup-if-mismatch --ignore-whitespace~
-		OUTER_TEXT_SPRINT TEE_CMD ~%FIXPACK%\_utils\tee.exe -a "_ApplyPatches_verbose.log"~
 	END ELSE BEGIN
-		OUTER_TEXT_SPRINT os_slash ~/~
 		OUTER_TEXT_SPRINT os_quote ~'~
-		OUTER_TEXT_SPRINT DISPLAY_FILE_CMD ~cat~
 		OUTER_TEXT_SPRINT PATCH_CMD ~patch -p0 -f --verbose --no-backup-if-mismatch --ignore-whitespace~
-		OUTER_TEXT_SPRINT TEE_CMD ~tee -a '_ApplyPatches_verbose.log'~
 	END
 
-	// last special folder
-	OUTER_TEXT_SPRINT MESSAGES ~%FIXPACK%%os_slash%_messages~ // contains text messages for display
-
-	DEFINE_ACTION_FUNCTION ~show_message~
-	STR_VAR
-		msg_file_path = ~~
-	BEGIN
-		ACTION_IF INTERACTIVE THEN BEGIN
-			PRINT ~~
-			AT_NOW ~%DISPLAY_FILE_CMD% %msg_file_path%~
-			PRINT ~~
-		END
-	END
+	OUTER_TEXT_SPRINT VERBOSE_LOG ~_ApplyPatches_verbose.log~ // detailed output of the patch utility
 
 	DEFINE_ACTION_FUNCTION ~checks~
 	BEGIN
-		ACTION_IF (NOT DIRECTORY_EXISTS ~%MESSAGES%~) THEN BEGIN
-			PRINT "%WNL%%WNL%" ^
-                  "Can't locate the directory '%MESSAGES%'.%WNL%" ^
-			      "Make sure the Fixpack folder resides in the current directory.%WNL%" ^
-			      "The latest WeiDU (from www.weidu.org/~thebigg) is also required.%WNL%" ^
-			      "%WNL%%WNL%" ^
-			      "Das Verzeichnis '%MESSAGES%' konnnte nicht gefunden werden.%WNL%" ^
-			      "Es ist f�r die Installation zwingend erforderlich%WNL%" ^
-			      "und muss im aktuellen Verzeichnis vorhanden sein.%WNL%" ^
-			      "%WNL%%WNL%" ^
-			      "Ne trouve pas le repertoire '%MESSAGES%'.%WNL%" ^
-			      "Assurez-vous qu'il se trouve dans le repertoire actuel.%WNL%" ^
-			      "%WNL%%WNL%" ^
-			      "No se puede localizar el directorio '%MESSAGES%'.%WNL%" ^
-			      "Es necesario para la instalacion y debe estar en el directorio actual.%WNL%%WNL%"
-			PRINT ~Press any key to continue...~
-			ACTION_READLN ~pause~
-			FAIL ~Missing Required 'BiG World Fixpack' Folder~
+		ACTION_IF (NOT DIRECTORY_EXISTS ~%FIXPACK%~) THEN BEGIN
+			FAIL @100
 		END
 
 		ACTION_IF (NOT FILE_EXISTS ~%INSTALL_MARKER%~) THEN BEGIN // create empty installation marker file
@@ -132,7 +108,14 @@ ALWAYS
 	END
 
 	DEFINE_ACTION_FUNCTION ~process_mod_folders~
+		RET
+			nb_applied nb_integrated nb_ignored list_integrated list_ignored
 	BEGIN
+		OUTER_SET nb_applied = 0
+		OUTER_SET nb_integrated = 0
+		OUTER_SET nb_ignored = 0
+		OUTER_TEXT_SPRINT list_integrated ~~
+		OUTER_TEXT_SPRINT list_ignored ~~
 		GET_DIRECTORY_ARRAY ~fixpack_folder_array~ ~%FIXPACK%~ ~^.*[^\.]$~ // get list of subfolders in the Fixpack folder (exclude /. and /..)
 		ACTION_PHP_EACH ~fixpack_folder_array~ AS index => folder BEGIN
 			//PRINT ~Checking Fixpack subfolder: %folder%~
@@ -149,13 +132,13 @@ ALWAYS
 			OUTER_SET skip = 0
 			ACTION_IF (~%fixpack_folder_name%~ STRING_CONTAINS_REGEXP ~^_~ == 0) THEN BEGIN
 				//PRINT ~Skipping "%folder%" because it has a "_" prefix...~
-				ACTION_IF (NOT ~%fixpack_folder_name%~ STRING_EQUAL ~_messages~ AND NOT ~%fixpack_folder_name%~ STRING_EQUAL ~_utils~) BEGIN
+				ACTION_IF (NOT ~%fixpack_folder_name%~ STRING_EQUAL ~_utils~) BEGIN
 					LAF ~recursive_deep_copy~ INT_VAR second_pass = 0 STR_VAR current_dir = EVAL ~%fixpack_subfolder%~ target_dir = ~.~ END
 					LAF ~recursive_deep_copy~ INT_VAR second_pass = 1 STR_VAR current_dir = EVAL ~%fixpack_subfolder%~ target_dir = ~.~ END
 				END
 				OUTER_SET skip = 1
 			END ELSE ACTION_IF (FILE_CONTAINS_EVALUATED (~%INSTALL_MARKER%~ ~Processed '%fixpack_folder_name%'~)) THEN BEGIN
-				PRINT ~Skipping "%fixpack_folder_name%" because it was already patched (according to "%INSTALL_MARKER%")...~
+				PRINT @110
 				OUTER_SET skip = 1
 			END ELSE ACTION_IF (NOT DIRECTORY_EXISTS ~%target_mod_folder%~) THEN BEGIN
 				OUTER_SET skip = 1 // skip patches for which there is no matching target folder ...
@@ -167,7 +150,7 @@ ALWAYS
 							FOR (i = 0; i < num_folder_names; ++i) BEGIN
 								READ_2DA_ENTRY i 0 1 alt_folder
 								PATCH_IF (DIRECTORY_EXISTS ~%alt_folder%~) THEN BEGIN
-									PATCH_PRINT ~Fixpack subfolder "%fixpack_subfolder%" specifies "%alt_folder%" as target folder for patching...~
+									PATCH_PRINT @111
 									TEXT_SPRINT ~target_mod_folder~ ~%alt_folder%~
 									SET skip = 0 // we found an alternate target folder, so we do not need to skip
 									SET i = num_folder_names // can only have one target, so end loop after match
@@ -184,110 +167,28 @@ ALWAYS
 						OUTER_SET skip = 1
 					END
 				END
-				// compare VERSION in WeiDU tp2 patches vs. VERSION in the local tp2 file
-				ACTION_BASH_FOR ~%fixpack_subfolder%~ ~^.*\.tp2\.patch$~ BEGIN
-					//PRINT ~%BASH_FOR_FILESPEC%~
-					OUTER_SPRINT tgtfile ~~ // reset variables for each patch file we check
-					OUTER_SPRINT oldvers ~~
-					OUTER_SPRINT nowvers ~~
-					ACTION_IF (skip == 0) THEN BEGIN // this is a loop - stop checking patches for this mod if we already found a reason to skip and the user made a decision 
-						COPY - ~%BASH_FOR_FILESPEC%~ ~%FIXPACK%/tmpfile~ // fake copy
-							REPLACE_EVALUATE ~--- \(.*\.tp2\)[%TAB%]~ BEGIN
-								TEXT_SPRINT oldvers ~~ // start of a new patch, so clear version variable to avoid spillover from a previous patch in the same file
-								TEXT_SPRINT tgtfile ~%MATCH1%~ // save the target file (with full path) while looking for a following VERSION line
-							END ~~ // ~~ required but no effect
-							REPLACE_EVALUATE ~~~~~[ -]\([ %TAB%]*VERSION[ %TAB%]*[~"%@]?[^%WNL%%LNL%]*[0-9]*[%"~]?\)[ %TAB%]*\(\/[\/*][^%WNL%%LNL%]*\)?~~~~~ BEGIN
-								TEXT_SPRINT oldvers ~%MATCH1%~ // found a pre-patch VERSION line (a patch line prefixed with ' ' or '-' is original, '+' is changed)
-							END ~~ // ~~ required but no effect
-							SET startpos = INDEX(CASE_SENSITIVE EXACT_MATCH ~VERSION~ ~%oldvers%~)
-							SET endpos = RINDEX(CASE_SENSITIVE EVALUATE_REGEXP ~~~~~[~"%%"~]~~~~~ ~%oldvers%~)
-							PATCH_IF (startpos >= 0 AND endpos > 0) BEGIN
-								LPF SUBSTRING INT_VAR start = startpos length = endpos + 1 STR_VAR string = EVAL ~%oldvers%~ RET oldvers = substring END
-							END	
-							PATCH_IF (~%tgtfile%~ STRING_COMPARE ~~) THEN BEGIN // if we found a target file...
-								PATCH_IF (NOT FILE_EXISTS ~%tgtfile%~) THEN BEGIN // warn if that target file doesn't exist ...
-									PATCH_PRINT ~WARNING: file "%tgtfile%" does not exist (this is the file targeted for patching in "%BASH_FOR_FILE%" in "Big World Fixpack/%fixpack_folder_name%").  This might mean you did not extract all of the files of the mod, or it might mean that the patches for this mod were made for a different version of the mod than the version that you are using (you would see this message if the version you are using moved or renamed the tp2 file).~
-									PATCH_PRINT ~Do you want to try to apply other patches for this mod anyway?  If a target file is different from the original file that was used to create a patch, the patch might fail completely (making no changes) or it might fail partially (making some changes) or it might succeed with "fuzz" (if all of the lines to change are still in the file, but some other lines were added in between).  If partial patching occurs, the mod might fail to install or manifest other problems later.  If in doubt, please visit one of the modding forums and ask for help.~
-									PATCH_PRINT ~[Enter Y if you want to try patching anyway, anything else to skip patching this mod.]~
-									PATCH_READLN answer
-									PATCH_IF (~%answer%~ STR_EQ ~Y~) THEN BEGIN // if user input does match y or Y
-										SET skip = 2 // don't skip -- this will be changed to zero after the loop
-									END ELSE BEGIN
-										SET skip = 1 // user did NOT choose to try patching anyway - we will skip this mod
-										PATCH_WARN ~Skipping patches in "BiG World Fixpack/%fixpack_folder_name%" (target file not found)...~
-									END
-								END ELSE BEGIN // if the target file exists, read the VERSION from the target file
-									INNER_ACTION BEGIN
-										COPY - ~%tgtfile%~ ~%FIXPACK%/tmpfile2~ // fake copy
-											INNER_PATCH ~%LNL%%WNL%~ BEGIN // order matters here
-												READ_BYTE 0x0 lnl // get Linux new line byte representation
-												READ_BYTE 0x1 wnl // get Windows new line byte representation
-											END
-											SET filesize = SIZE_OF_FILE ~%tgtfile%~
-											FOR (i = 0; i < filesize; ++i) BEGIN
-												SET eol = 0
-												FOR (j = i; !eol && j < filesize; ++j) BEGIN // search for next newline
-													READ_BYTE j byte
-													PATCH_IF (byte == lnl OR byte == wnl) BEGIN SET eol = 1 END // found end of line - break out of j loop
-												END
-												SET len = (j - i - 1) // j is after newline; i is at the start of the line -- if the first line is 3 chars long, j is 3 (4th byte), i is 0
-												READ_ASCII i line ( len )
-												PATCH_IF (~%line%~ STRING_CONTAINS_REGEXP ~~~~~^[ %TAB%]*VERSION[^%WNL%%LNL%]*~~~~~ == 0) BEGIN
-													SET startpos = INDEX(CASE_SENSITIVE EXACT_MATCH ~VERSION~ ~%line%~)
-													SET endpos = RINDEX(CASE_SENSITIVE EVALUATE_REGEXP ~~~~~[~"%%"~]~~~~~ ~%line%~)
-													PATCH_IF (startpos >= 0 AND endpos > 0) BEGIN
-														LPF SUBSTRING INT_VAR start = startpos length = endpos + 1 STR_VAR string = EVAL ~%line%~ RET line = substring END
-													END
-													TEXT_SPRINT nowvers ~%line%~
-												END
-												WHILE (eol AND j < filesize) BEGIN // check for more than one newline at end of line
-													READ_BYTE j byte
-													PATCH_IF (byte == lnl OR byte == wnl) BEGIN SET j = j + 1 END // skip another newline
-													ELSE BEGIN SET eol = 0 END // else done
-												END
-												SET i = j - 1 // continue to next line, skipping newline(s)
-											END
-										BUT_ONLY
-									END
-									PATCH_IF (~%oldvers%~ STRING_EQUAL ~%nowvers%~) THEN BEGIN // expected version matches version in target file (also could be missing from both target and patch)
-										// allow the patch to proceed
-										SET warnprompt = 0
-									END ELSE PATCH_IF (~%oldvers%~ STRING_EQUAL ~~) THEN BEGIN // our patch does not expect a VERSION, but the target file has a VERSION
-										PATCH_PRINT ~WARNING: File "%tgtfile%" contains '%nowvers%' (expected no VERSION line)!  This is the file targeted for patching in "%BASH_FOR_FILE%" in "Big World Fixpack/%fixpack_folder_name%".  This might mean that the patches for this mod were made for a different version of the mod than the one that you are using, or this might mean that the mod was already patched and then removed from the list in the "%INSTALL_MARKER%" file without restoring the original pre-patched files.~
-										SET warnprompt = 1
-									END ELSE PATCH_IF (~%nowvers%~ STRING_EQUAL ~~) THEN BEGIN // our patch expects a VERSION, but the target file does not have a VERSION
-										PATCH_PRINT ~WARNING: File "%tgtfile%" does not contain a VERSION line (expected '%oldvers%')!  This is the file targeted for patching in "%BASH_FOR_FILE%" in "Big World Fixpack/%fixpack_folder_name%".  This might mean that the patches for this mod were made for a different version of the mod than the one that you are using.~
-										SET warnprompt = 1
-									END ELSE BEGIN // version mismatch
-										PATCH_PRINT ~WARNING: File "%tgtfile%" contains '%nowvers%' instead of expected '%oldvers%'!  This is the file targeted for patching in "%BASH_FOR_FILE%" in "Big World Fixpack/%fixpack_folder_name%".  This might mean that the patches for this mod were made for a different version of the mod than the one that you are using, or this might mean that the mod was already patched and then removed from the list in the "%INSTALL_MARKER%" file without restoring the original pre-patched files.~
-										SET warnprompt = 1
-									END
-									PATCH_IF (warnprompt) THEN BEGIN
-										PATCH_PRINT ~Do you want to try to apply the patch anyway?  If the target file is different from the original file that was used to create the patch, then the patch might fail completely (making no changes) or it might fail partially (making some changes) or it might succeed with 'fuzz' (if all of the lines to change are still in the file, but some other lines were added in between).  If partial patching occurs, the mod might fail to install or manifest other problems later.  If in doubt, please visit one of the modding forums and ask for help.~
-										PATCH_PRINT ~[Enter Y if you want to try patching anyway, anything else to skip patching this mod.]~
-										PATCH_READLN answer
-										PATCH_IF (~%answer%~ STR_EQ ~Y~) THEN BEGIN // if user input does match y or Y
-											SET skip = 2 // don't skip -- will be changed to zero after the loop
-										END ELSE BEGIN
-											SET skip = 1 // user did NOT choose to try patching anyway - we will skip this mod
-											PATCH_WARN ~Skipping patches in "BiG World Fixpack/%fixpack_folder_name%" (version mismatch)...~
-										END
-									END
-								END // end of skip prompts
-							END // end of found matches for both
-						BUT_ONLY // end of fake COPY (to read a tp2 patch file)
-					END // end of continue checking only if skip is still zero
-				END // end of checking tp2 patch files
-				ACTION_IF (skip == 2) THEN BEGIN // user was prompted and decided to patch anyway
-					OUTER_SET skip = 0
-				END
 			END
 			VERBOSE // done with all pre-patch validation checks
 			ACTION_IF (skip == 0) THEN BEGIN // do the patching for this Fixpack subfolder
-				LAF ~process_fixpack_subfolder~ STR_VAR target_folder = EVAL ~%target_mod_folder%~ source_folder = EVAL ~%fixpack_subfolder%~ END
-				LAF ~process_nested_subfolders~ INT_VAR if_present = 1 STR_VAR dir_with_subdirs = EVAL ~%fixpack_subfolder%/%DEPENDS_DIR%~ original_target_folder = EVAL ~%target_mod_folder%~ END
-				LAF ~process_nested_subfolders~ INT_VAR if_present = 0 STR_VAR dir_with_subdirs = EVAL ~%fixpack_subfolder%/%DEPENDS_NOT_DIR%~ original_target_folder = EVAL ~%target_mod_folder%~ END
-				APPEND_OUTER + ~%INSTALL_MARKER%~ ~Processed '%fixpack_folder_name%'~ UNLESS EVAL ~Processed '%fixpack_folder_name%'~ // record original fixpack subfolder name, not target folder
+				OUTER_SET nb_ignored_before = nb_ignored
+				LAF ~process_fixpack_subfolder~
+					INT_VAR nb_applied = nb_applied nb_integrated = nb_integrated nb_ignored = nb_ignored
+					STR_VAR target_folder = EVAL ~%target_mod_folder%~ source_folder = EVAL ~%fixpack_subfolder%~ list_integrated = EVAL ~%list_integrated%~ list_ignored = EVAL ~%list_ignored%~
+					RET nb_applied nb_integrated nb_ignored list_integrated list_ignored
+				END
+				LAF ~process_nested_subfolders~
+					INT_VAR if_present = 1 nb_applied = nb_applied nb_integrated = nb_integrated nb_ignored = nb_ignored
+					STR_VAR dir_with_subdirs = EVAL ~%fixpack_subfolder%/%DEPENDS_DIR%~ original_target_folder = EVAL ~%target_mod_folder%~ list_integrated = EVAL ~%list_integrated%~ list_ignored = EVAL ~%list_ignored%~
+					RET nb_applied nb_integrated nb_ignored list_integrated list_ignored
+				END
+				LAF ~process_nested_subfolders~
+					INT_VAR if_present = 0 nb_applied = nb_applied nb_integrated = nb_integrated nb_ignored = nb_ignored
+					STR_VAR dir_with_subdirs = EVAL ~%fixpack_subfolder%/%DEPENDS_NOT_DIR%~ original_target_folder = EVAL ~%target_mod_folder%~ list_integrated = EVAL ~%list_integrated%~ list_ignored = EVAL ~%list_ignored%~
+					RET nb_applied nb_integrated nb_ignored list_integrated list_ignored
+				END
+				ACTION_IF (nb_ignored == nb_ignored_before) THEN BEGIN // a mod with a skipped patch will be processed again next time
+					APPEND_OUTER + ~%INSTALL_MARKER%~ ~Processed '%fixpack_folder_name%'~ UNLESS EVAL ~Processed '%fixpack_folder_name%'~ // record original fixpack subfolder name, not target folder
+				END
 			END
 		END
 	END
@@ -295,9 +196,16 @@ ALWAYS
 	DEFINE_ACTION_FUNCTION ~process_nested_subfolders~
 		INT_VAR
 			if_present = 1
+			nb_applied = 0
+			nb_integrated = 0
+			nb_ignored = 0
 		STR_VAR
 			dir_with_subdirs = ~~
 			original_target_folder = ~~
+			list_integrated = ~~
+			list_ignored = ~~
+		RET
+			nb_applied nb_integrated nb_ignored list_integrated list_ignored
 	BEGIN
 		ACTION_IF (DIRECTORY_EXISTS ~%dir_with_subdirs%~) THEN BEGIN
 			GET_DIRECTORY_ARRAY EVAL ~subfolder_array_%dir_with_subdirs%~ ~%dir_with_subdirs%~ ~^.*$~ // subdirs inside this directory
@@ -311,9 +219,9 @@ ALWAYS
 					END
 					ACTION_IF (DIRECTORY_EXISTS ~%mod_folder%~ == %if_present%) THEN BEGIN // a mod folder matching the dependency subdir was (not?) found
 						LAF ~process_fixpack_subfolder~
-							STR_VAR
-								target_folder = EVAL ~%original_target_folder%~
-								source_folder = EVAL ~%dir_with_subdirs%/%mod_folder%~
+							INT_VAR nb_applied = nb_applied nb_integrated = nb_integrated nb_ignored = nb_ignored
+							STR_VAR target_folder = EVAL ~%original_target_folder%~ source_folder = EVAL ~%dir_with_subdirs%/%mod_folder%~ list_integrated = EVAL ~%list_integrated%~ list_ignored = EVAL ~%list_ignored%~
+							RET nb_applied nb_integrated nb_ignored list_integrated list_ignored
 						END
 					END
 				END
@@ -322,14 +230,22 @@ ALWAYS
 	END
 
 	DEFINE_ACTION_FUNCTION ~process_fixpack_subfolder~
+		INT_VAR
+			nb_applied = 0
+			nb_integrated = 0
+			nb_ignored = 0
 		STR_VAR
 			target_folder = ~~
 			source_folder = ~~
+			list_integrated = ~~
+			list_ignored = ~~
+		RET
+			nb_applied nb_integrated nb_ignored list_integrated list_ignored
 	BEGIN
-		PRINT ~processing fixes from Fixpack folder "%source_folder%"~
+		PRINT @112
 
 		ACTION_IF (DIRECTORY_EXISTS ~%source_folder%/%COPY_DIR%~) THEN BEGIN
-			PRINT ~copying files ...~
+			PRINT @113
 			OUTER_SPRINT ~copy_target_folder~ ~%target_folder%~
 			// look for TARGET_FILE which can override target directory for _copy
 			ACTION_IF (FILE_EXISTS ~%source_folder%/%TARGET_FILE%~) THEN BEGIN
@@ -357,7 +273,7 @@ ALWAYS
 				END
 				COUNT_2DA_ROWS 1 num_files // 1 column
 				PATCH_IF (num_files > 0) THEN BEGIN
-					PATCH_PRINT ~deleting files ...~
+					PATCH_PRINT @114
 					FOR (i = 0; i < num_files; ++i) BEGIN
 						READ_2DA_ENTRY i 0 1 file_to_delete
 						INNER_ACTION BEGIN
@@ -368,7 +284,7 @@ ALWAYS
 								WITH
 									~Unix.Unix_error(20, "stat", ".*")~
 									BEGIN
-										PRINT "Encountered an error (file/folder not found) while attempting to delete '%target_folder%/%file_to_delete%'.  This might occur if the file name or path contains special characters.  Trying system-specific command instead of WeiDU's built-in delete command..."
+										PRINT @120
 										ACTION_IF (~%WEIDU_OS%~ STR_EQ ~win32~) THEN BEGIN // windows delete (works for files and folders)
 											AT_NOW ~DEL /F /Q "%target_folder%/%file_to_delete%"~
 										END ELSE BEGIN // Unix or OSX delete (works for files and folders)
@@ -376,10 +292,10 @@ ALWAYS
 										END
 									END
 									DEFAULT
-										WARN "Encountered an unexpected error while attempting to delete '%target_folder%/%file_to_delete%'. Please report this error to the BiG World Fixpack maintainers. Skipping this file (feel free to delete it manually, if you can, after this patching script is done)..."
+										WARN @121
 								END
 							END ELSE BEGIN
-								PRINT ~No file or folder at deletion path. Skipping deletion.~
+								PRINT @116
 							END
 						END
 					END
@@ -396,7 +312,7 @@ ALWAYS
 				END
 				COUNT_2DA_ROWS 2 num_files // 2 columns
 				PATCH_IF (num_files > 0) THEN BEGIN
-					PATCH_PRINT ~renaming files ...~
+					PATCH_PRINT @115
 					FOR (i = 0; i < num_files; ++i) BEGIN
 						READ_2DA_ENTRY i 0 2 file_to_rename
 						READ_2DA_ENTRY i 1 2 new_filename
@@ -411,7 +327,7 @@ ALWAYS
 							ACTION_IF (FILE_EXISTS ~%target_folder%/%file_to_rename%~ AND DIRECTORY_EXISTS ~%destpath%~) THEN BEGIN
 								MOVE ~%target_folder%/%file_to_rename%~ ~%destpath%/%new_filename%~
 							END ELSE BEGIN
-								PRINT ~Source file or target path invalid. Skipping.~
+								PRINT @117
 							END
 						END
 					END
@@ -423,11 +339,95 @@ ALWAYS
 		// apply patches
 		GET_FILE_ARRAY EVAL ~patchfiles_array_%source_folder%~ ~%source_folder%~ ~%PATCH_FILES%~
 		ACTION_PHP_EACH ~patchfiles_array_%source_folder%~ AS ind => file BEGIN
-			ACTION_IF !(~%WEIDU_OS%~ STR_EQ ~win32~) THEN BEGIN
-				AT_NOW ~./BiG_World_Fixpack/_utils/trans_crlf.sh %file%~
+			LAF ~apply_patch~ STR_VAR patch_file = EVAL ~%file%~ RET status END
+			ACTION_IF (~%status%~ STR_EQ ~applied~) THEN BEGIN
+				OUTER_SET nb_applied += 1
+				PRINT @130
+			END ELSE ACTION_IF (~%status%~ STR_EQ ~integrated~) THEN BEGIN
+				OUTER_SET nb_integrated += 1
+				OUTER_TEXT_SPRINT list_integrated ~%list_integrated%%WNL%    %file%~
+				PRINT @131
+			END ELSE BEGIN
+				OUTER_SET nb_ignored += 1
+				OUTER_SPRINT message @133
+				OUTER_TEXT_SPRINT list_ignored ~%list_ignored%%WNL%WARNING: %message%~ // BWS-NG only reads lines starting with "WARNING:"
+				PRINT @132
 			END
-			PRINT "! %PATCH_CMD% < %os_quote%%file%%os_quote% | %TEE_CMD%"
-			AT_NOW ~%PATCH_CMD% < %os_quote%%file%%os_quote% | %TEE_CMD%~
+		END
+	END
+
+	// Test a patch with a dry run, then apply it only if all of it succeeds.
+	// status: applied, integrated (fix already present) or ignored (target file untouched)
+	DEFINE_ACTION_FUNCTION ~apply_patch~
+		STR_VAR
+			patch_file = ~~
+		RET
+			status
+	BEGIN
+		OUTER_TEXT_SPRINT status ~ignored~
+		OUTER_TEXT_SPRINT log_redirect ~>> %os_quote%%VERBOSE_LOG%%os_quote% 2>&1~
+		OUTER_TEXT_SPRINT patch_args ~< %os_quote%%patch_file%%os_quote% %log_redirect%~
+		OUTER_TEXT_SPRINT crlf_cmd ~bash '%FIXPACK%/_utils/trans_crlf.sh'~
+		OUTER_SET result = 0
+
+		AT_NOW ~echo ===== %os_quote%%patch_file%%os_quote% %log_redirect%~
+		ACTION_IF !(~%WEIDU_OS%~ STR_EQ ~win32~) THEN BEGIN
+			AT_NOW result ~%crlf_cmd% convert '%patch_file%' %log_redirect%~
+		END
+
+		ACTION_IF (result == 0) THEN BEGIN
+			// The order of the tests matters (-F0: the context must match exactly):
+			//  1. exact apply, before the reverse test: the latter can wrongly succeed if the file
+			//     contains an identical, already correct block elsewhere;
+			//  2. exact reverse test, before the fuzzy apply: the latter could apply a second time
+			//     an addition already present at the end of the file;
+			//  3. fuzzy apply.
+			OUTER_TEXT_SPRINT fuzz ~-F0~
+			AT_NOW result ~%PATCH_CMD% --dry-run %fuzz% %patch_args%~
+			ACTION_IF (result != 0) THEN BEGIN
+				AT_NOW result ~%PATCH_CMD% --dry-run -R -F0 %patch_args%~
+				ACTION_IF (result == 0) THEN BEGIN
+					OUTER_TEXT_SPRINT status ~integrated~
+				END ELSE BEGIN
+					OUTER_TEXT_SPRINT fuzz ~~
+					AT_NOW result ~%PATCH_CMD% --dry-run %patch_args%~
+				END
+			END
+			ACTION_IF (result == 0 AND ~%status%~ STR_EQ ~ignored~) THEN BEGIN
+				AT_NOW result ~%PATCH_CMD% %fuzz% %patch_args%~
+				ACTION_IF (result == 0) THEN BEGIN
+					OUTER_TEXT_SPRINT status ~applied~
+				END
+			END
+		END
+
+		ACTION_IF !(~%WEIDU_OS%~ STR_EQ ~win32~) THEN BEGIN
+			ACTION_IF (~%status%~ STR_EQ ~applied~) THEN BEGIN
+				AT_NOW ~%crlf_cmd% clean '%patch_file%' %log_redirect%~
+			END ELSE BEGIN
+				AT_NOW ~%crlf_cmd% restore '%patch_file%' %log_redirect%~
+			END
+		END
+	END
+
+	DEFINE_ACTION_FUNCTION ~show_report~
+		INT_VAR
+			nb_applied = 0
+			nb_integrated = 0
+			nb_ignored = 0
+		STR_VAR
+			list_integrated = ~~
+			list_ignored = ~~
+	BEGIN
+		OUTER_SPRINT message @134
+		PRINT ~%WNL%%message%~
+		ACTION_IF (nb_integrated > 0) THEN BEGIN
+			OUTER_SPRINT message @135
+			PRINT ~%WNL%%message%%list_integrated%~
+		END
+		ACTION_IF (nb_ignored > 0) THEN BEGIN
+			OUTER_SPRINT message @136
+			WARN ~%WNL%WARNING: %message%%list_ignored%~
 		END
 	END
 
@@ -459,7 +459,7 @@ ALWAYS
 				WITH
 					~Unix.Unix_error(20, "stat", ".*")~
 					BEGIN
-						PRINT "Encountered an error (file/folder not found) while attempting to copy '%file_full_path%' to '%target_dir%'.  This might occur if the file name or path contains special characters.  Trying system-specific command instead of WeiDU's built-in copy command..."
+						PRINT @122
 						ACTION_IF (~%WEIDU_OS%~ STR_EQ ~win32~) THEN BEGIN // windows copy
 							AT_NOW ~COPY /Y /B "%file_full_path%" "%target_dir%"~
 						END ELSE BEGIN // Unix or OSX copy
@@ -467,7 +467,7 @@ ALWAYS
 						END
 					END
 					DEFAULT
-						WARN "Encountered an unexpected error while attempting to copy '%file_full_path%' to '%target_dir%'. Please report this error to the BiG World Fixpack maintainers. Skipping this file (feel free to copy it manually, if you can, after this patching script is done)..."
+						WARN @123
 				END
 			END
 		END
@@ -492,17 +492,27 @@ ALWAYS
 	END
 END // ALWAYS
 
-BEGIN ~Application des patches sur les mods contenus dans le dossier du jeu~ DESIGNATED 0 NO_LOG_RECORD
+LANGUAGE ~Français~ ~french~ ~BWS-FR-Fixpack/_lang/french/setup.tra~
+LANGUAGE ~English~ ~english~ ~BWS-FR-Fixpack/_lang/english/setup.tra~
+
+BEGIN @0 DESIGNATED 0 NO_LOG_RECORD
 
 LAUNCH_ACTION_FUNCTION ~checks~ END
-LAUNCH_ACTION_FUNCTION ~show_message~ STR_VAR msg_file_path = EVAL ~%os_quote%%MESSAGES%%os_slash%header.txt%os_quote%~ END
-LAUNCH_ACTION_FUNCTION ~show_message~ STR_VAR msg_file_path = EVAL ~%os_quote%%MESSAGES%%os_slash%start.txt%os_quote%~ END
-LAUNCH_ACTION_FUNCTION ~process_mod_folders~ END
-LAUNCH_ACTION_FUNCTION ~show_message~ STR_VAR msg_file_path = EVAL ~%os_quote%%MESSAGES%%os_slash%end.txt%os_quote%~ END
+ACTION_IF INTERACTIVE THEN BEGIN
+	PRINT @101
+END
+LAUNCH_ACTION_FUNCTION ~process_mod_folders~ RET nb_applied nb_integrated nb_ignored list_integrated list_ignored END
+ACTION_IF INTERACTIVE THEN BEGIN
+	PRINT @102
+END
+LAUNCH_ACTION_FUNCTION ~show_report~
+	INT_VAR nb_applied = nb_applied nb_integrated = nb_integrated nb_ignored = nb_ignored
+	STR_VAR list_integrated = EVAL ~%list_integrated%~ list_ignored = EVAL ~%list_ignored%~
+END
 
-BEGIN ~Vérification de problèmes connus~ DESIGNATED 1
+BEGIN @1 DESIGNATED 1
 
-// Fonction récupérée de la librairie SFO.
+// Function taken from the SFO library.
 DEFINE_PATCH_FUNCTION read_rest_of_line
     INT_VAR row=0
             col=0
@@ -525,7 +535,7 @@ BEGIN
           SET done=1
       END
       DEFAULT
-          PATCH_PRINT "read_rest_of_line generated error %ERROR_MESSAGE% (shouldn't happen)"
+          PATCH_PRINT @300
           PATCH_RERAISE
       END
    END
@@ -547,7 +557,7 @@ BEGIN
 		SPRINT folder ~weidu_external/%modname%/backup/%component%~
 	END
 	ELSE BEGIN
-		PATCH_WARN ~Dossier de backup non trouvé pour %modname% %component%~
+		PATCH_WARN @301
 	END
 END
 
@@ -602,10 +612,12 @@ BEGIN
 					SET diff  = total - prev_total
 					SET total = prev_total
 					PATCH_IF diff > 1 BEGIN
-			            SPRINT changelog ~%changelog%%WNL%%diff% entrees ajoutees par%line%~
+			            SPRINT message @303
+			            SPRINT changelog ~%changelog%%WNL%%message%~
 			        END
 			        ELSE BEGIN
-			            SPRINT changelog ~%changelog%%WNL%%diff% entree ajoutee par%line%~
+			            SPRINT message @302
+			            SPRINT changelog ~%changelog%%WNL%%message%~
 			        END
 				END
 			END

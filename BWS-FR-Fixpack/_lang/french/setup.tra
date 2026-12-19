@@ -1,0 +1,50 @@
+// Components
+@0   = ~Application des patches sur les mods contenus dans le dossier du jeu~
+@1   = ~Vérification de problèmes connus~
+@10  = ~BG2EE: Corrections mineures de sorts~
+
+// Component 0
+@100 = ~Le dossier '%FIXPACK%' est introuvable. Assurez-vous qu'il se trouve dans le répertoire actuel.~
+@101 = ~
+                   BWS-FR Fixpack
+                   --------------
+
+                     Asseyez-vous et regardez...
+~
+@102 = ~
+Installation du BWS-FR Fixpack terminée !
+~
+
+@110 = ~"%fixpack_folder_name%" ignoré : déjà traité (d'après "%INSTALL_MARKER%")...~
+@111 = ~Le sous-dossier "%fixpack_subfolder%" du Fixpack indique "%alt_folder%" comme dossier à corriger...~
+@112 = ~Traitement des correctifs du dossier "%source_folder%"~
+@113 = ~Copie des fichiers...~
+@114 = ~Suppression des fichiers...~
+@115 = ~Renommage des fichiers...~
+@116 = ~Aucun fichier ou dossier à cet emplacement. Suppression ignorée.~
+@117 = ~Fichier source ou chemin de destination invalide. Renommage ignoré.~
+
+@120 = ~Erreur (fichier ou dossier introuvable) lors de la suppression de '%target_folder%/%file_to_delete%'. Cela peut se produire si le nom ou le chemin contient des caractères spéciaux. Essai avec la commande du système au lieu de celle de WeiDU...~
+@121 = ~Erreur inattendue lors de la suppression de '%target_folder%/%file_to_delete%'. Merci de la signaler aux mainteneurs du BWS-FR Fixpack. Ce fichier est ignoré (vous pouvez le supprimer manuellement une fois ce script terminé)...~
+@122 = ~Erreur (fichier ou dossier introuvable) lors de la copie de '%file_full_path%' vers '%target_dir%'. Cela peut se produire si le nom ou le chemin contient des caractères spéciaux. Essai avec la commande du système au lieu de celle de WeiDU...~
+@123 = ~Erreur inattendue lors de la copie de '%file_full_path%' vers '%target_dir%'. Merci de la signaler aux mainteneurs du BWS-FR Fixpack. Ce fichier est ignoré (vous pouvez le copier manuellement une fois ce script terminé)...~
+
+@130 = ~[appliqué] %file%~
+@131 = ~[déjà intégré] %file%~
+@132 = ~[ignoré] %file%~
+@133 = ~patch ignoré : %file%~
+@134 = ~Bilan des patches : %nb_applied% appliqué(s), %nb_integrated% déjà intégré(s), %nb_ignored% ignoré(s)~
+@135 = ~Déjà intégrés (aucune modification nécessaire) :~
+@136 = ~%nb_ignored% patch(es) ignoré(s), fichiers des mods inchangés (détail dans %VERBOSE_LOG%) :~
+
+// Component 1
+@300 = ~read_rest_of_line a généré l'erreur %ERROR_MESSAGE% (ne devrait pas se produire)~
+@301 = ~Dossier de backup non trouvé pour %modname% %component%~
+@302 = ~%diff% entrée ajoutée par%line%~
+@303 = ~%diff% entrées ajoutées par%line%~
+@310 = ~Vérification du fichier splstate.ids...~
+@311 = ~Votre installation génère trop d'identifiants dans le fichier splstate.ids (%rowCount%).
+Les identifiants plus grands que 255 ne sont pas pris en compte par le moteur du jeu lors de l'exécution des scripts.
+Il est conseillé de refaire une installation en supprimant un ou plusieurs des composants listés ci-dessous.~
+@312 = ~Modifications :~
+@313 = ~... aucun problème !~

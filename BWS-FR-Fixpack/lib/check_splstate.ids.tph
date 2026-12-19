@@ -1,5 +1,5 @@
 COPY_EXISTING splstate.ids ~override~
-	PATCH_PRINT ~Vérification du fichier splstate.ids ... ~
+	PATCH_PRINT @310
 	SET isError = 0
 
 	COUNT_2DA_ROWS 2 rowCount
@@ -12,11 +12,12 @@ COPY_EXISTING splstate.ids ~override~
 	END
 
 	PATCH_IF isError BEGIN
-		SPRINT message ~Votre installation génère trop d'identifiants dans le fichier splstate.ids (%rowCount%).%WNL%Les identifiants plus grand que 255 ne sont pas pris en compte par le moteur du jeu lors de l'exécution des scripts.%WNL%Il est conseillé de refaire une installation en supprimant un ou plusieurs des composants listés ci-dessous.~
+		SPRINT message @311
 		LPF get_ids_changelog STR_VAR filename = ~splstate.ids~ RET changelog END
-		PATCH_WARN ~%message%%WNL%%WNL%Changelog :%changelog%~
+		SPRINT changelog_title @312
+		PATCH_WARN ~%message%%WNL%%WNL%%changelog_title%%changelog%~
 	END
 	ELSE BEGIN
-		PATCH_PRINT ~... aucun problème !~
+		PATCH_PRINT @313
 	END
 BUT_ONLY

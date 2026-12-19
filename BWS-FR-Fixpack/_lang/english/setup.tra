@@ -1,0 +1,50 @@
+// Components
+@0   = ~Apply patches to the mods found in the game folder~
+@1   = ~Check for known problems~
+@10  = ~BG2EE: Minor spell fixes~
+
+// Component 0
+@100 = ~Can't locate the directory '%FIXPACK%'. Make sure it resides in the current directory.~
+@101 = ~
+                   BWS-FR Fixpack
+                   --------------
+
+                     Sit back and watch...
+~
+@102 = ~
+BWS-FR Fixpack installation complete!
+~
+
+@110 = ~Skipping "%fixpack_folder_name%" because it was already patched (according to "%INSTALL_MARKER%")...~
+@111 = ~Fixpack subfolder "%fixpack_subfolder%" specifies "%alt_folder%" as target folder for patching...~
+@112 = ~Processing fixes from Fixpack folder "%source_folder%"~
+@113 = ~Copying files...~
+@114 = ~Deleting files...~
+@115 = ~Renaming files...~
+@116 = ~No file or folder at deletion path. Skipping deletion.~
+@117 = ~Source file or target path invalid. Skipping.~
+
+@120 = ~Encountered an error (file/folder not found) while attempting to delete '%target_folder%/%file_to_delete%'. This might occur if the file name or path contains special characters. Trying system-specific command instead of WeiDU's built-in delete command...~
+@121 = ~Encountered an unexpected error while attempting to delete '%target_folder%/%file_to_delete%'. Please report this error to the BWS-FR Fixpack maintainers. Skipping this file (feel free to delete it manually, if you can, after this patching script is done)...~
+@122 = ~Encountered an error (file/folder not found) while attempting to copy '%file_full_path%' to '%target_dir%'. This might occur if the file name or path contains special characters. Trying system-specific command instead of WeiDU's built-in copy command...~
+@123 = ~Encountered an unexpected error while attempting to copy '%file_full_path%' to '%target_dir%'. Please report this error to the BWS-FR Fixpack maintainers. Skipping this file (feel free to copy it manually, if you can, after this patching script is done)...~
+
+@130 = ~[applied] %file%~
+@131 = ~[already integrated] %file%~
+@132 = ~[skipped] %file%~
+@133 = ~skipped patch: %file%~
+@134 = ~Patch summary: %nb_applied% applied, %nb_integrated% already integrated, %nb_ignored% skipped~
+@135 = ~Already integrated (no change needed):~
+@136 = ~%nb_ignored% patch(es) skipped, mod files left untouched (details in %VERBOSE_LOG%):~
+
+// Component 1
+@300 = ~read_rest_of_line generated error %ERROR_MESSAGE% (shouldn't happen)~
+@301 = ~Backup folder not found for %modname% %component%~
+@302 = ~%diff% entry added by%line%~
+@303 = ~%diff% entries added by%line%~
+@310 = ~Checking the splstate.ids file...~
+@311 = ~Your installation generates too many identifiers in the splstate.ids file (%rowCount%).
+Identifiers greater than 255 are not supported by the game engine when running scripts.
+It is recommended to reinstall without one or more of the components listed below.~
+@312 = ~Changelog:~
+@313 = ~... no problem found!~
