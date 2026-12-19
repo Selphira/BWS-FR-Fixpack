@@ -1,0 +1,18 @@
+--- imnesvale\scripts\hard\dumaia.baf
++++ imnesvale\scripts\hard\dumaia.baf
+@@ -8,7 +8,6 @@
+ 		ReallyForceSpell(Myself,WIZARD_STONE_SKIN)
+ 		ReallyForceSpell(Myself,WIZARD_MIRROR_IMAGE)
+ 		ReallyForceSpell(Myself,WIZARD_BLUR)
+-		ReallyForceSpell(Myself,CLERIC_RESIST_COLD)
+ 		ReallyForceSpell(Myself,CLERIC_RESIST_FIRE)
+ 		ReallyForceSpell(Myself,CLERIC_CHAOTIC_COMMANDS)
+ 		ReallyForceSpell(Myself,WIZARD_PROTECTION_FROM_ENERGY)
+@@ -58,7 +57,6 @@
+ 		ReallyForceSpell(Myself,WIZARD_STONE_SKIN)
+ 		ReallyForceSpell(Myself,WIZARD_MIRROR_IMAGE)
+ 		ReallyForceSpell(Myself,WIZARD_BLUR)
+-		ReallyForceSpell(Myself,CLERIC_RESIST_COLD)
+ 		ReallyForceSpell(Myself,CLERIC_RESIST_FIRE)
+ 		ReallyForceSpell(Myself,CLERIC_CHAOTIC_COMMANDS)
+ 		ReallyForceSpell(Myself,WIZARD_PROTECTION_FROM_ENERGY)

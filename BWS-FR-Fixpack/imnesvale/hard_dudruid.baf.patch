@@ -1,0 +1,10 @@
+--- imnesvale\scripts\hard\dudruid.baf
++++ imnesvale\scripts\hard\dudruid.baf
+@@ -6,7 +6,6 @@
+ 		SetGlobal("duCastingTimer","LOCALS",6)
+ 		ReallyForceSpell(Myself,CLERIC_IRONSKIN)
+ 		ReallyForceSpell(Myself,CLERIC_RESIST_FIRE)
+-		ReallyForceSpell(Myself,CLERIC_RESIST_COLD)
+ 		ReallyForceSpell(Myself,CLERIC_CHAOTIC_COMMANDS)
+ 		MoveToObject("dumayor")
+ 		Wait(6)		

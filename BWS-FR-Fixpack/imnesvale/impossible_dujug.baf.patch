@@ -1,0 +1,26 @@
+--- imnesvale\scripts\impossible\dujug.baf
++++ imnesvale\scripts\impossible\dujug.baf
+@@ -11,7 +11,6 @@
+ 		ReallyForceSpell(Myself,WIZARD_STONE_SKIN)
+ 		ReallyForceSpell(Myself,WIZARD_MIRROR_IMAGE)
+ 		ReallyForceSpell(Myself,WIZARD_BLUR)
+-		ReallyForceSpell(Myself,CLERIC_RESIST_COLD)
+ 		ReallyForceSpell(Myself,CLERIC_RESIST_FIRE)
+ 		ReallyForceSpell(Myself,CLERIC_CHAOTIC_COMMANDS)
+ 		ReallyForceSpell(Myself,WIZARD_PROTECTION_FROM_ENERGY)
+@@ -37,7 +36,6 @@
+ 		ReallyForceSpell(Myself,WIZARD_STONE_SKIN)
+ 		ReallyForceSpell(Myself,WIZARD_MIRROR_IMAGE)
+ 		ReallyForceSpell(Myself,WIZARD_BLUR)
+-		ReallyForceSpell(Myself,CLERIC_RESIST_COLD)
+ 		ReallyForceSpell(Myself,CLERIC_RESIST_FIRE)
+ 		ReallyForceSpell(Myself,CLERIC_CHAOTIC_COMMANDS)
+ 		ReallyForceSpell(Myself,WIZARD_PROTECTION_FROM_ENERGY)
+@@ -92,7 +90,6 @@
+ 		ReallyForceSpell(Myself,WIZARD_STONE_SKIN)
+ 		ReallyForceSpell(Myself,WIZARD_MIRROR_IMAGE)
+ 		ReallyForceSpell(Myself,WIZARD_BLUR)
+-		ReallyForceSpell(Myself,CLERIC_RESIST_COLD)
+ 		ReallyForceSpell(Myself,CLERIC_RESIST_FIRE)
+ 		ReallyForceSpell(Myself,CLERIC_CHAOTIC_COMMANDS)
+ 		ReallyForceSpell(Myself,WIZARD_PROTECTION_FROM_ENERGY)
