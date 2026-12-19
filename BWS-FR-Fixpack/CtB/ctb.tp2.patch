@@ -1,0 +1,11 @@
+--- CtB\ctb.tp2
++++ CtB\ctb.tp2
+@@ -5,7 +5,7 @@
+ SUPPORT ~http://www.shsforums.net or https://github.com/SpellholdStudios~ NO_IF_EVAL_BUG
+ 
+ README ~%MOD_FOLDER%/Readme/CtB-Readme-english.html~ ~%MOD_FOLDER%/Readme/CtB-Readme-%LANGUAGE%.html~
+-VERSION ~3.1~
++VERSION ~3.1 BWS-FR Fix~
+ 
+ ASK_EVERY_COMPONENT
+ 
