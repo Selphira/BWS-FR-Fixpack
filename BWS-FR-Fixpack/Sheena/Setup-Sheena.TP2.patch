@@ -1,5 +1,5 @@
---- Sheena\Setup-Sheena.TP2
-+++ "b/E:\\Modding\\Baldur's Gate 2\\BWS-FR-Fixpack\\BWS-FR-Fixpack\\Sheena\\Setup-Sheena.TP2"	
+--- Setup-Sheena.TP2
++++ Setup-Sheena.TP2
 @@ -1,7 +1,7 @@
  BACKUP ~Sheena\backup~
  AUTHOR ~edvin@seznam.cz~
