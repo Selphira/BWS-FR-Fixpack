@@ -21,7 +21,7 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 - BG1 NPC Project v32
   - Correction d'un problème avec un dialogue : (merci [@Ychap](https://github.com/Ychap) : https://github.com/Gibberlings3/BG1NPC/pull/128)
 
-- Check the Bodies v3.0
+- Check the Bodies v3.1
   - Mise à jour du fichier fl#add_kit_ee.tpa v1.1.2 => v1.1.5
   - Correction de la référence au kit Barbare dans divers scripts
   - Correction d'un problème avec la quête "L'héritage perdu"
@@ -112,10 +112,8 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 - BG1 NPC Project v32
   - Compatibilité avec EET : Correction d'entrées du journal non fermées (merci [@GraionDilach](https://github.com/GraionDilach) : https://github.com/Gibberlings3/BG1NPC/pull/127)
 
-- Check the Bodies v3.0
+- Check the Bodies v3.1
   - Compatibilité avec EET pour que les zones s'ajoutent dans le menu de triche.
-  - Compatibilité avec EET en supprimant, dans les scripts, les références aux sorts qui n'existent pas.
-  - Compatibilité avec EET en déplaçant la zone du Cercle Druidique pour qu'il ne chevauche plus la zone de Bois Manteau (merci [@GraionDilach](https://github.com/GraionDilach) : https://github.com/SpellholdStudios/Check_the_Bodies/pull/17)
 
 - Duality's Odd Quest Mod (or simply Imnesvale) v2.2.2
   - Compatibilité avec EET en supprimant, dans les scripts, les références aux sorts qui n'existent pas.
@@ -150,9 +148,6 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 - BG1 NPC Project v32
   - Correction d'une typo (merci [@Krabator](https://www.baldursgateworld.fr/memberlist.php?mode=viewprofile&u=9392))
-
-- Check the Bodies v3.0
-  - Correction de l'encodage du fichier wsetup.tra
 
 - Faiths & Powers: Gods of the Realms v0.91.4
   - Mise à jour de la traduction (merci [@mleduque](https://github.com/mleduque) : https://github.com/UnearthedArcana/Faiths_and_Powers/pull/170)
