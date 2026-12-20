@@ -1,0 +1,11 @@
+--- rttitempack/rttitempack.tp2
++++ rttitempack/rttitempack.tp2
+@@ -131,7 +131,7 @@
+ 
+ 	INCLUDE ~rttitempack/Lib/RTT_Items.tpa~	
+ 	
+-	COMPILE EVALUATE_BUFFER ~rttitempack/Dialog/RTT_Append.D~	~override~
++	COMPILE EVALUATE_BUFFER ~rttitempack/Dialog/RTT_Append.D~
+ 
+  // Ribald
+ COPY_EXISTING ~ribald3.sto~ ~override/ribald3.sto~

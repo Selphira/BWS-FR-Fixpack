@@ -66,6 +66,9 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 - Remastered Spell Icons v1.2
   - Correction d'une erreur empêchant le menu de se charger
 
+- Return to Trademeet Item Pack v1.4
+  - L'installation recompilait tous les scripts et dialogues présents sous forme de source dans le dossier override (merci [@11jo](https://github.com/11jo) : https://github.com/The-Gate-Project/RTT-ItemPack/commit/a50bf8cc7a75cd9bb967500678a30b0db5387d1a)
+
 - Rodeur de l'ombre v1.2
   - Mise à jour du fichier fl#add_kit_ee.tpa v1.0.5 => v1.1.5
 
@@ -132,6 +135,9 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 - RelieveWizardSlayer.tp2 v1.7
   - Compatibilité avec "Wizard Slayer Rebalancing", le tp2 et le numéro du composant étaient incorrects
+
+- Return to Trademeet Item Pack v1.4
+  - Compatibilité avec les mods qui modifient les dialogues des marchandes des collines d'Umar, dont l'ordre des réponses était décalé (merci [@11jo](https://github.com/11jo) : https://github.com/The-Gate-Project/RTT-ItemPack/commit/a50bf8cc7a75cd9bb967500678a30b0db5387d1a)
 
 - Rogue Rebalancing v4.92
   - La description du Maître-lames, couplée au composant "4250 - Changer les sequenceurs de sorts et les contingences en capacites speciales" de Stratagems, générait une description de plus de 4096 caractères, ce qui faisait crasher le jeu lorsque l'on tentait de sélectionner ce kit.
