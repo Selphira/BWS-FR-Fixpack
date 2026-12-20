@@ -20,6 +20,8 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 - BG1 NPC Project v32
   - Correction d'un problème avec un dialogue : (merci [@Ychap](https://github.com/Ychap) : https://github.com/Gibberlings3/BG1NPC/pull/128)
+  - Coran répétait la réplique du joueur au lieu de donner sa réponse lors de la discussion sur Briel (merci [@Jeehan-Rendar](https://github.com/Jeehan-Rendar) : https://github.com/Gibberlings3/BG1NPC/pull/149)
+  - David n'avait plus de dialogue valide si le plan de Xan était refusé (merci [@Isewein](https://github.com/Isewein) : https://github.com/Gibberlings3/BG1NPC/pull/151)
 
 - Check the Bodies v3.1
   - Mise à jour du fichier fl#add_kit_ee.tpa v1.1.2 => v1.1.5

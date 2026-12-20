@@ -1,0 +1,11 @@
+--- bg1npc/phase2/dlg/x#bri.d
++++ bg1npc/phase2/dlg/x#bri.d
+@@ -150,7 +150,7 @@
+ END
+ 
+ IF ~~ THEN BEGIN CB_2.3
+-SAY @21
++SAY @19
+ IF ~~ THEN DO ~SetGlobal("P#Briel_Stay","GLOBAL",3) ReputationInc(-1) LeaveParty() SetLeavePartyDialogFile() ChangeAIScript("",DEFAULT) EscapeArea()~ EXIT
+ END
+ 
