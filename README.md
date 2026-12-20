@@ -23,6 +23,9 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
   - Coran répétait la réplique du joueur au lieu de donner sa réponse lors de la discussion sur Briel (merci [@Jeehan-Rendar](https://github.com/Jeehan-Rendar) : https://github.com/Gibberlings3/BG1NPC/pull/149)
   - David n'avait plus de dialogue valide si le plan de Xan était refusé (merci [@Isewein](https://github.com/Isewein) : https://github.com/Gibberlings3/BG1NPC/pull/151)
 
+- Baldur's Gate Mini Quests and Encounters v31
+  - Les entrées de journal liées à l'épée de Brage n'étaient jamais ajoutées, et certaines n'étaient pas effacées à la fin de la quête (merci [@DiabloIORI](https://github.com/DiabloIORI) : https://github.com/Gibberlings3/BG_Quests_And_Encounters/pull/53)
+
 - Check the Bodies v3.1
   - Mise à jour du fichier fl#add_kit_ee.tpa v1.1.2 => v1.1.5
   - Correction de la référence au kit Barbare dans divers scripts

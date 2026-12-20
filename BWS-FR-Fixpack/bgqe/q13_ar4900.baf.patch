@@ -1,0 +1,11 @@
+--- bgqe/bragesword/q13_ar4900.baf
++++ bgqe/bragesword/q13_ar4900.baf
+@@ -17,7 +17,7 @@
+ 	!Dead("Brage")
+ 	PartyHasItem("c#q13swd")
+ 	PartyHasItem("c#q13le2")
+-	GlobalLT("C#BE_JournalEntries","MYAREA",0)
++	Global("C#BE_JournalEntries","MYAREA",0)
+ THEN
+   RESPONSE #100
+ 		SetGlobal("C#BE_JournalEntries","MYAREA",1)
