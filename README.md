@@ -142,6 +142,9 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
   - Remplacement des RemoveSpellRES(S:RES*,O:Target) par ActionOverride(O:Actor*,RemoveSpellRES(S:RES*))
     La nouvelle signature de RemoveSpellRES() provoque des erreurs pour les mods installés après
 
+- Trials of the Luremaster for Baldur's Gate v4.4
+  - Compatibilité avec IWD-in-EET, dont la quête principale n'était pas reconnue par Hobart (merci [@Argent77](https://github.com/Argent77) : https://github.com/Argent77/A7-TotLM-BG2EE/commit/0f6a45cfb94e76bb7d2d99d4be65b75b855e61d4)
+
 #### Traductions et corrections d'orthographe
 
 - 5E-style spellcasting v2.7.2
