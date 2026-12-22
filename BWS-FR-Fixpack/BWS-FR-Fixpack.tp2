@@ -626,3 +626,45 @@ BEGIN
 END
 
 INCLUDE ~%MOD_FOLDER%/lib/check_splstate.ids.tph~
+
+BEGIN @20 DESIGNATED 20
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet~ @404
+
+INCLUDE ~%MOD_FOLDER%/lib/fix_common.tph~
+INCLUDE ~%MOD_FOLDER%/lib/fix_items.tph~
+
+BEGIN @21 DESIGNATED 21
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet~ @404
+
+INCLUDE ~%MOD_FOLDER%/lib/fix_common.tph~
+INCLUDE ~%MOD_FOLDER%/lib/fix_spells.tph~
+
+BEGIN @22 DESIGNATED 22
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet~ @404
+
+INCLUDE ~%MOD_FOLDER%/lib/fix_common.tph~
+INCLUDE ~%MOD_FOLDER%/lib/fix_creatures.tph~
+
+BEGIN @23 DESIGNATED 23
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet~ @404
+
+INCLUDE ~%MOD_FOLDER%/lib/fix_common.tph~
+INCLUDE ~%MOD_FOLDER%/lib/fix_stores.tph~
+
+BEGIN @24 DESIGNATED 24
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet~ @404
+
+INCLUDE ~%MOD_FOLDER%/lib/fix_common.tph~
+INCLUDE ~%MOD_FOLDER%/lib/fix_areas.tph~
+
+BEGIN @25 DESIGNATED 25
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet pstee~ @405
+
+INCLUDE ~%MOD_FOLDER%/lib/fix_common.tph~
+INCLUDE ~%MOD_FOLDER%/lib/fix_crashes.tph~
+
+BEGIN @26 DESIGNATED 26
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet~ @404
+
+INCLUDE ~%MOD_FOLDER%/lib/fix_common.tph~
+INCLUDE ~%MOD_FOLDER%/lib/fix_portrait_icons.tph~

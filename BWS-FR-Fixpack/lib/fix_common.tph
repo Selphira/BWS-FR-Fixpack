@@ -1,0 +1,184 @@
+/**
+ * Shared tools of the post-installation components (fix_items, fix_spells, fix_creatures, fix_stores, fix_areas).
+ *
+ * Every correction must be certain. Set "message", then launch:
+ *   log_fix      the resource was corrected
+ *   log_warning  the resource is faulty but its correction is uncertain: it must be left untouched
+ */
+
+DEFINE_ACTION_MACRO ~start_report~
+BEGIN
+	OUTER_SET nb_fixed = 0
+	OUTER_SET nb_warnings = 0
+	OUTER_SPRINT list_warnings ~~
+END
+
+DEFINE_ACTION_MACRO ~show_fix_report~
+BEGIN
+	PRINT @402
+	ACTION_IF (nb_warnings > 0) THEN BEGIN
+		OUTER_SPRINT message @403
+		WARN ~%WNL%WARNING: %message%%list_warnings%~
+	END
+END
+
+DEFINE_PATCH_MACRO ~log_fix~
+BEGIN
+	SET nb_fixed += 1
+	PATCH_PRINT @400
+END
+
+DEFINE_PATCH_MACRO ~log_warning~
+BEGIN
+	SET nb_warnings += 1
+	SPRINT message @401
+	SPRINT list_warnings ~%list_warnings%%WNL%WARNING: %message%~
+END
+
+// Is the resource named by a field absent from the game? An empty field or NONE is valid.
+DEFINE_PATCH_FUNCTION ~is_broken_reference~
+	STR_VAR
+		resref = ~~
+		type = ~~
+	RET
+		broken
+BEGIN
+	SET broken = NOT (~%resref%~ STRING_EQUAL ~~) AND NOT (~%resref%~ STRING_EQUAL_CASE ~NONE~) AND NOT (FILE_EXISTS_IN_GAME ~%resref%.%type%~)
+END
+
+// Misspelled items whose real name is certain. The correction is applied only if the first does not exist.
+ACTION_DEFINE_ASSOCIATIVE_ARRAY item_real_names BEGIN
+	// Tutu names
+	~_AROW01~  => ~AROW01~
+	~_AROW02~  => ~AROW02~
+	~_AROW07~  => ~AROW07~
+	~_AX1H04~  => ~AX1H04~
+	~_BOW01~   => ~BOW01~
+	~_BOW03~   => ~BOW03~
+	~_BOW05~   => ~BOW05~
+	~_BOW08~   => ~BOW08~
+	~_BLUN02~  => ~BLUN02~
+	~_BULL02~  => ~BULL02~
+	~_BRAC04~  => ~BRAC04~
+	~_CHAN01~  => ~CHAN01~
+	~_CHAN04~  => ~CHAN04~
+	~_CHAN05~  => ~CHAN05~
+	~_CHAN07~  => ~CHAN07~
+	~_CLCK17~  => ~CLCK17~
+	~_DAGG01~  => ~DAGG01~
+	~_DAGG03~  => ~DAGG03~
+	~_DAGG05~  => ~DAGG05~
+	~_DART01~  => ~DART01~
+	~_DART02~  => ~DART02~
+	~_HELM01~  => ~HELM01~
+	~_HELM09~  => ~HELM09~
+	~_HELM11~  => ~HELM11~
+	~_JELLGR1~ => ~JELLGR1~
+	~_LEAT01~  => ~LEAT01~
+	~_LEAT02~  => ~LEAT02~
+	~_LEAT04~  => ~LEAT04~
+	~_MAGE02~  => ~MAGE02~
+	~_MAGE05~  => ~MAGE05~
+	~_AGEBRAC~ => ~MAGEBRAC~
+	~_MISC33~  => ~MISC33~
+	~_PLAT01~  => ~PLAT01~
+	~_PLAT04~  => ~PLAT04~
+	~_POTN08~  => ~POTN08~
+	~_POTN20~  => ~POTN20~
+	~_POTN21~  => ~POTN21~
+	~_POTN36~  => ~POTN36~
+	~_POTN37~  => ~POTN37~
+	~_POTN45~  => ~POTN45~
+	~_RING95~  => ~RING95~
+	~_SCRL96~  => ~SCRL96~
+	~_SHLD01~  => ~SHLD01~
+	~_SHLD08~  => ~SHLD08~
+	~_SLNG02~  => ~SLNG02~
+	~_SPER01~  => ~SPER01~
+	~_SPER02~  => ~SPER02~
+	~_STAF01~  => ~STAF01~
+	~_STAF02~  => ~STAF02~
+	~_STAF07~  => ~STAF07~
+	~_SW1H01~  => ~SW1H01~
+	~_SW1H04~  => ~SW1H04~
+	~_SW1H07~  => ~SW1H07~
+	~_SW1H08~  => ~SW1H08~
+	~_SW1H24~  => ~SW1H24~
+	~_SW2H01~  => ~SW2H01~
+	// typing errors
+	~2HSW02~   => ~SW2H02~
+	~ARRW01~   => ~AROW01~
+	~BLUNT06~  => ~BLUN06~
+	~CHAM01~   => ~CHAN01~
+	~DWCHA01~  => ~DWCHAN01~
+	~LEATH01~  => ~LEAT01~
+	~LEATH04~  => ~LEAT04~
+	~MIN1HP~   => ~MINHP1~
+	~RDNTRE03~ => ~RNDTRE03~
+	~RDNTRE04~ => ~RNDTRE04~
+	~RNGDEMN~  => ~RINGDEMN~
+	~SH1H04~   => ~SW1H04~
+	~SLING04~  => ~SLNG04~
+	~STAFF01~  => ~STAF01~
+	~UMBER1~   => ~UMBER01~
+	~VAMP01~   => ~VAMP1~
+END
+
+// Real name of a missing item, empty if it is unknown or does not exist either
+DEFINE_PATCH_FUNCTION ~get_real_item_name~
+	STR_VAR
+		resref = ~~
+	RET
+		real_name
+BEGIN
+	SPRINT real_name ~~
+	TO_UPPER resref
+	PATCH_IF (VARIABLE_IS_SET $item_real_names(~%resref%~)) BEGIN
+		SPRINT real_name $item_real_names(~%resref%~)
+		PATCH_IF (NOT FILE_EXISTS_IN_GAME ~%real_name%.itm~) BEGIN
+			SPRINT real_name ~~
+		END
+	END
+END
+
+// Is a table of the current resource entirely inside the file?
+DEFINE_PATCH_FUNCTION ~is_valid_table~
+	INT_VAR
+		offset = 0
+		count = 0
+		entry_size = 0
+	RET
+		valid
+BEGIN
+	SET valid = (count == 0) || (offset > 0 && count > 0 && offset + count * entry_size <= SOURCE_SIZE)
+END
+
+// Header of the ITM and SPL files. valid = 0: unexpected content, do not patch.
+DEFINE_PATCH_FUNCTION ~read_abilities_and_effects~
+	INT_VAR
+		ability_size = 0 // 0x38 (ITM) or 0x28 (SPL)
+	STR_VAR
+		expected_signature = ~~
+	RET
+		valid abil_off abil_num fx_off fx_idx fx_num
+BEGIN
+	SET valid = 0
+	SET abil_off = 0
+	SET abil_num = 0
+	SET fx_off = 0
+	SET fx_idx = 0
+	SET fx_num = 0
+	PATCH_IF (SOURCE_SIZE >= 0x72) BEGIN
+		READ_ASCII 0 signature (8)
+		PATCH_IF (~%signature%~ STRING_EQUAL_CASE ~%expected_signature%~) BEGIN
+			READ_LONG  0x64 abil_off
+			READ_SHORT 0x68 abil_num
+			READ_LONG  0x6a fx_off
+			READ_SHORT 0x6e fx_idx
+			READ_SHORT 0x70 fx_num
+			LPF is_valid_table INT_VAR offset = abil_off count = abil_num entry_size = ability_size RET valid_abilities = valid END
+			LPF is_valid_table INT_VAR offset = fx_off count = (fx_num == 0) ? 0 : (fx_idx + fx_num) entry_size = 0x30 RET valid_effects = valid END
+			SET valid = valid_abilities && valid_effects
+		END
+	END
+END

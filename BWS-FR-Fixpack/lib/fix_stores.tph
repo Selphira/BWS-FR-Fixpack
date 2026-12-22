@@ -1,0 +1,96 @@
+/**
+ * Generic store fixes.
+ *
+ * A disabled service that has content (items, purchased types, cures, drinks) is only reported: it may be disabled on
+ * purpose, and some stores of the unmodded game are in this state. An enabled service without content is ignored: the
+ * store may be filled by scripts.
+ */
+
+// Delete an item for sale and shift the tables located after it
+DEFINE_PATCH_FUNCTION ~delete_store_item~
+	INT_VAR
+		index = 0
+BEGIN
+	SET position = LONG_AT 0x34 + index * 0x1c
+	DELETE_BYTES position 0x1c
+	WRITE_LONG 0x38 (THIS - 1)
+	// purchased item types, items for sale, drinks, cures
+	PATCH_FOR_EACH field IN 0x2c 0x34 0x4c 0x70 BEGIN
+		READ_LONG "%field%" table_off
+		PATCH_IF (table_off > position) BEGIN
+			WRITE_LONG "%field%" (table_off - 0x1c)
+		END
+	END
+END
+
+LAM start_report
+
+COPY_EXISTING_REGEXP GLOB ~^.+\.sto$~ ~override~
+	SET valid = 0
+	PATCH_IF (SOURCE_SIZE >= 0x9c) BEGIN
+		READ_ASCII 0 signature (8)
+		PATCH_IF (~%signature%~ STRING_EQUAL_CASE ~STORV1.0~) BEGIN
+			READ_LONG 0x34 sale_off
+			READ_LONG 0x38 sale_num
+			LPF is_valid_table INT_VAR offset = sale_off count = sale_num entry_size = 0x1c RET valid END
+		END
+	END
+
+	PATCH_IF (NOT valid) BEGIN
+		SPRINT message @410
+		LPM log_warning
+	END ELSE BEGIN
+		READ_LONG 0x08 store_type
+		SET is_container = (store_type == 5) // bags may hold undroppable items on purpose
+		FOR (index = sale_num - 1; index >= 0; --index) BEGIN // backwards, because entries are deleted
+			SET sale = LONG_AT 0x34 + index * 0x1c
+			READ_ASCII sale resref (8) NULL
+			PATCH_IF (NOT FILE_EXISTS_IN_GAME ~%resref%.itm~) BEGIN
+				LPF delete_store_item INT_VAR index END
+				SPRINT message @450
+				LPM log_fix
+			END ELSE PATCH_IF (NOT is_container) BEGIN
+				READ_LONG (sale + 0x10) flags
+				PATCH_IF ((flags BAND BIT3) != 0) BEGIN
+					WRITE_LONG (sale + 0x10) (flags BAND (BNOT BIT3))
+					SPRINT message @451
+					LPM log_fix
+				END
+				// Undroppable by nature: only the item itself could be corrected, and it may be used elsewhere
+				SET item_flags = BIT2
+				INNER_PATCH_FILE ~%resref%.itm~ BEGIN
+					READ_LONG 0x18 item_flags ELSE BIT2
+				END
+				PATCH_IF ((item_flags BAND BIT2) == 0) BEGIN
+					SPRINT message @452
+					LPM log_warning
+				END
+			END
+		END
+
+		// Services disabled although they have content. Read after the deletion of the missing items.
+		READ_LONG 0x10 store_flags
+		READ_LONG 0x38 sale_num
+		READ_LONG 0x30 purchase_num
+		READ_LONG 0x50 drink_num
+		READ_LONG 0x74 cure_num
+		PATCH_IF (store_type == 0 && sale_num > 0 && (store_flags BAND BIT0) == 0) BEGIN // store
+			SPRINT message @453
+			LPM log_warning
+		END
+		PATCH_IF (store_type == 0 && purchase_num > 0 && (store_flags BAND BIT1) == 0) BEGIN // store
+			SPRINT message @454
+			LPM log_warning
+		END
+		PATCH_IF (store_type == 3 && cure_num > 0 && (store_flags BAND BIT5) == 0) BEGIN // temple
+			SPRINT message @455
+			LPM log_warning
+		END
+		PATCH_IF ((store_type == 1 || store_type == 2) && drink_num > 0 && (store_flags BAND BIT6) == 0) BEGIN // tavern, inn
+			SPRINT message @456
+			LPM log_warning
+		END
+	END
+BUT_ONLY
+
+LAM show_fix_report

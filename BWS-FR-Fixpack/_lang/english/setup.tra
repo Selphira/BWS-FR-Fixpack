@@ -2,6 +2,13 @@
 @0   = ~Apply patches to the mods found in the game folder~
 @1   = ~Check for known problems~
 @10  = ~BG2EE: Minor spell fixes~
+@20  = ~Generic item fixes~
+@21  = ~Generic spell fixes~
+@22  = ~Generic creature fixes~
+@23  = ~Generic store fixes~
+@24  = ~Generic area fixes~
+@25  = ~Prevention of known crashes~
+@26  = ~Portrait icons of equipped items~
 
 // Component 0
 @100 = ~Can't locate the directory '%FIXPACK%'. Make sure it resides in the current directory.~
@@ -48,3 +55,77 @@ Identifiers greater than 255 are not supported by the game engine when running s
 It is recommended to reinstall without one or more of the components listed below.~
 @312 = ~Changelog:~
 @313 = ~... no problem found!~
+
+// Components 20 to 26
+@400 = ~[fixed] %SOURCE_FILE%: %message%~
+@401 = ~%SOURCE_FILE%: %message%~
+@402 = ~Summary: %nb_fixed% fix(es), %nb_warnings% warning(s)~
+@403 = ~%nb_warnings% problem(s) found without a safe fix, resources left untouched:~
+@404 = ~This component requires an Enhanced Edition (BGEE, BG2EE, EET)~
+@405 = ~This component requires an Enhanced Edition (BGEE, BG2EE, EET, PSTEE)~
+@410 = ~unexpected format or truncated file, resource skipped~
+
+@420 = ~the item left once the charges are used up does not exist (%used_up_item%.ITM), the item will disappear~
+@421 = ~ability #%i% had no type and crashed the game when used, set to Magical~
+@422 = ~the icon of ability #%i% does not exist (%ability_icon%.BAM), replaced with the inventory icon (%inventory_icon%.BAM)~
+@423 = ~ability #%i% of this launcher had no attack animation, shooting animation assigned~
+@424 = ~the weapon damages its wielder when equipped (%eff_file%.EFF)~
+@425 = ~the content of this container does not exist (%SOURCE_RES%.STO), opening it may crash the game~
+@426 = ~ability #%i%, usable as a weapon, has no type and may crash the game when used~
+@427 = ~this resource does not exist, whereas the effects of %item_count% item(s) use it, including %last_item%~
+
+@430 = ~casting effect #%i% (opcode %opcode%) used an unsupported target, it now targets the caster~
+
+@440 = ~inventory slot #%index% pointed to a nonexistent item (#%slot% of %item_num%), slot emptied~
+@441 = ~the innate spell %resref%.SPL was known at an invalid level (%level%), set to 0~
+@442 = ~the known spell "%resref%.SPL" does not exist, removed~
+@443 = ~the memorized spell "%resref%.SPL" does not exist, removed~
+@444 = ~the item "%resref%.ITM" does not exist, removed from the inventory~
+@445 = ~the dialogue %resref%.DLG does not exist, whereas %SOURCE_RES%.DLG does~
+@446 = ~animation %animation% is missing from ANIMATE.IDS~
+@447 = ~the item "%resref%.ITM" does not exist, replaced by %real_name%.ITM of which it is a misspelling~
+@448 = ~the script %resref%.BCS does not exist, whereas %real_name%.BCS exists~
+@449 = ~the spell %resref%.SPL is known at an impossible level (%level%, counting from 0)~
+
+@450 = ~the item for sale "%resref%.ITM" does not exist, removed from the stock~
+@451 = ~the item for sale %resref%.ITM was flagged as undroppable, flag removed from the stock~
+@452 = ~the item for sale %resref%.ITM is undroppable by nature, its buyer will not be able to get rid of it~
+@453 = ~the store has %sale_num% item(s) in stock, but selling to the player is disabled~
+@454 = ~the store accepts %purchase_num% item type(s), but buying from the player is disabled~
+@455 = ~the temple offers %cure_num% cure(s), but selling cures is disabled~
+@456 = ~the establishment offers %drink_num% drink(s), but selling drinks is disabled~
+
+@460 = ~the item "%resref%.ITM" of container #%index% does not exist, removed~
+@461 = ~the item "%resref%.ITM" of container #%index% does not exist, replaced by %real_name%.ITM of which it is a misspelling~
+@462 = ~container #%index% holds %count% item(s), but has no outline: it is probably unreachable~
+@463 = ~the area has no valid script ("%resref%"), whereas %SOURCE_RES%.BCS exists~
+@464 = ~the ambient sound %resref%.WAV does not exist~
+@465 = ~creature #%index% (%resref%.CRE) is declared as embedded in the area, which does not contain it~
+
+@470 = ~the color effect (opcode %opcode%) used a nonexistent location (%location%) and crashed the game, effect disabled~
+@471 = ~the periodic effect (opcode %opcode%) had a nonexistent type (%param2%) and crashed the game, effect disabled~
+@472 = ~the sparkle effect (opcode 41) had a nonexistent color (%color%) and crashed the game, effect disabled~
+@473 = ~the magical weapon effect (opcode 111) did not name any item and could crash the game, effect disabled~
+@474 = ~the polymorph into %resource%.CRE (opcode 135) crashed the game, because this creature is dead, asleep, frozen or petrified, effect disabled~
+@475 = ~the casting glow (opcode 140) had a nonexistent type (%param2%) and crashed the game, effect disabled~
+@476 = ~the animation %resource% (opcode 215) crashed the game, effect disabled~
+@477 = ~the Halberd proficiency increase (opcode 233) crashed the game, effect disabled~
+@478 = ~the protection from tracking (opcode 308) granted by the equipped item crashed the game, effect disabled~
+@479 = ~the change of the variable %resource% (opcode 265) had no target and froze the game, it now targets the caster~
+@480 = ~the opcode 312 effect is reported as able to crash the game~
+@481 = ~the contingency or sequencer (opcode %opcode%) has no activation key and may crash the game~
+@482 = ~%faulty_num% spell(s) of the list had casting type 2, which does nothing or crashes the game, replaced with type %common_type% of the other spells~
+@483 = ~%faulty_num% spell(s) of the list have casting type 2, which does nothing or crashes the game~
+@484 = ~the contingency or sequencer %key% had no text in the interface and crashed the game, texts of %model% assigned~
+@485 = ~the contingency or sequencer %key% has no text in the interface (mageBookStrings) and may crash the game~
+@486 = ~ability #%i% requires a launcher (%launcher%), whereas this item is placed in the fist slot, where this crashes the game~
+@487 = ~the projectile lined up between the caster and the target has a speed of 0, which crashes the game~
+@488 = ~the area contains %tiled_num% tiled object(s), not fully supported by the engine, which may crash the game~
+@489 = ~the attribute %attribute% crashes the game because of an engine bug~
+@490 = ~the word %word%, %length% characters long, was not quoted and crashed the game, quotes added~
+
+@491 = ~equipped effect #%index% (opcode %opcode%) grants a bonus without any portrait icon, usual icon: %icon%~
+@492 = ~the portrait icon %icon% (equipped effect #%index%) vanished at once (timing 0) while its bonus lasts as long as the item is equipped, set to timing 2 (while equipped)~
+@493 = ~the portrait icon %icon% (equipped effect #%index%) stayed after the item was removed (timing 1), set to timing 2 (while equipped)~
+@494 = ~the portrait icon %icon% (equipped effect #%index%) uses target %target% and timing %timing%, it may not be displayed on the wearer while the item is equipped~
+@495 = ~movable cursed item without the Cursed portrait icon (35), icon added~

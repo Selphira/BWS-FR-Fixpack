@@ -1,0 +1,212 @@
+/**
+ * Generic creature fixes.
+ *
+ * Deliberately not corrected:
+ *   - existence sounds: specific to TobEx, which does not exist on the Enhanced Editions;
+ *   - missing scripts and dialogues: ignored by the engine, and hundreds of creatures of the unmodded game have some.
+ *     They are only reported when the resource probably meant exists;
+ *   - type and level of the known spells: changing them without the memorized spells makes the file inconsistent;
+ *   - items equipped, moved or added to the inventory, and "duplicate" effects: deliberate in many mods.
+ */
+
+// Delete an entry of a table and shift the tables located after it
+DEFINE_PATCH_FUNCTION ~delete_cre_entry~
+	INT_VAR
+		position = 0
+		size = 0
+BEGIN
+	DELETE_BYTES position size
+	// known spells, memorization info, memorized spells, item slots, items, effects
+	PATCH_FOR_EACH field IN 0x2a0 0x2a8 0x2b0 0x2b8 0x2bc 0x2c4 BEGIN
+		READ_LONG "%field%" table_off
+		PATCH_IF (table_off > position) BEGIN
+			WRITE_LONG "%field%" (table_off - size)
+		END
+	END
+END
+
+DEFINE_PATCH_FUNCTION ~delete_cre_known_spell~
+	INT_VAR
+		index = 0
+BEGIN
+	LPF delete_cre_entry INT_VAR position = LONG_AT 0x2a0 + index * 0x0c size = 0x0c END
+	WRITE_LONG 0x2a4 (THIS - 1)
+END
+
+DEFINE_PATCH_FUNCTION ~delete_cre_memorized_spell~
+	INT_VAR
+		index = 0
+BEGIN
+	LPF delete_cre_entry INT_VAR position = LONG_AT 0x2b0 + index * 0x0c size = 0x0c END
+	WRITE_LONG 0x2b4 (THIS - 1)
+	READ_LONG 0x2a8 info_off
+	READ_LONG 0x2ac info_num
+	FOR (i = 0; i < info_num; ++i) BEGIN
+		SET info = info_off + i * 0x10
+		READ_LONG (info + 0x08) first
+		READ_LONG (info + 0x0c) count
+		PATCH_IF (index < first) BEGIN
+			WRITE_LONG (info + 0x08) (first - 1)
+		END ELSE PATCH_IF (index < first + count) BEGIN
+			WRITE_LONG (info + 0x0c) (count - 1)
+		END
+	END
+END
+
+DEFINE_PATCH_FUNCTION ~delete_cre_item~
+	INT_VAR
+		index = 0
+		slot_num = 0
+BEGIN
+	LPF delete_cre_entry INT_VAR position = LONG_AT 0x2bc + index * 0x14 size = 0x14 END
+	WRITE_LONG 0x2c0 (THIS - 1)
+	READ_LONG 0x2b8 slot_off
+	FOR (i = 0; i < slot_num; ++i) BEGIN
+		READ_SHORT (slot_off + i * 2) slot
+		PATCH_IF (slot == index) BEGIN
+			WRITE_SHORT (slot_off + i * 2) 0xffff
+		END ELSE PATCH_IF (slot > index && slot != 0xffff) BEGIN
+			WRITE_SHORT (slot_off + i * 2) (slot - 1)
+		END
+	END
+END
+
+// Missing scripts, and the existing one which was probably meant
+ACTION_DEFINE_ASSOCIATIVE_ARRAY script_probable_names BEGIN
+	~_FTOWNAZ~ => ~FTOWNAZ~
+	~_SHOUT~   => ~SHOUT~
+	~_PRIEST2~ => ~PRIEST2~
+	~_DPLAYER~ => ~DPLAYER~
+	~_TASIGHT~ => ~WTASIGHT~
+	~BPMAG12D~ => ~MAGE12D~
+	~BPMAG14D~ => ~MAGE14D~
+	~BPWDASGT~ => ~WDASIGHT~
+	~BPWTSIGT~ => ~WTASIGHT~
+	~WTSIGHT~  => ~WTASIGHT~
+	~WSASIGHT~ => ~WTASIGHT~
+END
+
+LAM start_report
+OUTER_SET slot_num = 38 // item slots, followed by the selected weapon
+
+COPY_EXISTING_REGEXP GLOB ~^.+\.cre$~ ~override~
+	SET valid = 0
+	PATCH_IF (SOURCE_SIZE >= 0x2d4) BEGIN
+		READ_ASCII 0 signature (8)
+		PATCH_IF (~%signature%~ STRING_EQUAL_CASE ~CRE V1.0~) BEGIN
+			READ_LONG 0x2a0 known_off
+			READ_LONG 0x2a4 known_num
+			READ_LONG 0x2a8 info_off
+			READ_LONG 0x2ac info_num
+			READ_LONG 0x2b0 memorized_off
+			READ_LONG 0x2b4 memorized_num
+			READ_LONG 0x2b8 slot_off
+			READ_LONG 0x2bc item_off
+			READ_LONG 0x2c0 item_num
+			LPF is_valid_table INT_VAR offset = known_off     count = known_num     entry_size = 0x0c RET valid_known = valid END
+			LPF is_valid_table INT_VAR offset = info_off      count = info_num      entry_size = 0x10 RET valid_info = valid END
+			LPF is_valid_table INT_VAR offset = memorized_off count = memorized_num entry_size = 0x0c RET valid_memorized = valid END
+			LPF is_valid_table INT_VAR offset = slot_off      count = slot_num      entry_size = 0x02 RET valid_slots = valid END
+			LPF is_valid_table INT_VAR offset = item_off      count = item_num      entry_size = 0x14 RET valid_items = valid END
+			SET valid = valid_known && valid_info && valid_memorized && valid_slots && valid_items
+		END
+	END
+
+	PATCH_IF (NOT valid) BEGIN
+		SPRINT message @410
+		LPM log_warning
+	END ELSE BEGIN
+		// Slots pointing outside the item table
+		FOR (index = 0; index < slot_num; ++index) BEGIN
+			READ_SHORT (slot_off + index * 2) slot
+			PATCH_IF (slot != 0xffff && slot >= item_num) BEGIN
+				WRITE_SHORT (slot_off + index * 2) 0xffff
+				SPRINT message @440
+				LPM log_fix
+			END
+		END
+
+		// Innate spells only have one level
+		FOR (index = 0; index < known_num; ++index) BEGIN
+			SET known = known_off + index * 0x0c
+			READ_ASCII known resref (8) NULL
+			READ_SHORT (known + 0x08) level
+			READ_SHORT (known + 0x0a) type
+			PATCH_IF (type == 2 && level > 0) BEGIN
+				WRITE_SHORT (known + 0x08) 0
+				SPRINT message @441
+				LPM log_fix
+			END
+		END
+
+		// Missing resources. The tables are read backwards, and their offsets again, because entries are deleted.
+		FOR (index = known_num - 1; index >= 0; --index) BEGIN
+			READ_ASCII (LONG_AT 0x2a0 + index * 0x0c) resref (8) NULL
+			PATCH_IF (NOT FILE_EXISTS_IN_GAME ~%resref%.spl~) BEGIN
+				LPF delete_cre_known_spell INT_VAR index END
+				SPRINT message @442
+				LPM log_fix
+			END ELSE BEGIN
+				// Highest levels, starting from 0: 6 for the priest spells (type 0), 8 for the mage spells (type 1)
+				READ_SHORT (LONG_AT 0x2a0 + index * 0x0c + 0x08) level
+				READ_SHORT (LONG_AT 0x2a0 + index * 0x0c + 0x0a) type
+				PATCH_IF ((type == 0 && level > 6) || (type == 1 && level > 8)) BEGIN
+					SPRINT message @449
+					LPM log_warning
+				END
+			END
+		END
+		FOR (index = memorized_num - 1; index >= 0; --index) BEGIN
+			READ_ASCII (LONG_AT 0x2b0 + index * 0x0c) resref (8) NULL
+			PATCH_IF (NOT FILE_EXISTS_IN_GAME ~%resref%.spl~) BEGIN
+				LPF delete_cre_memorized_spell INT_VAR index END
+				SPRINT message @443
+				LPM log_fix
+			END
+		END
+		FOR (index = item_num - 1; index >= 0; --index) BEGIN
+			READ_ASCII (LONG_AT 0x2bc + index * 0x14) resref (8) NULL
+			PATCH_IF (NOT FILE_EXISTS_IN_GAME ~%resref%.itm~ AND
+			          ~%resref%~ STRING_MATCHES_REGEXP ~^[Rr][Nn][Dd].+$~ != 0) BEGIN // RNDxxx: random treasure
+				LPF get_real_item_name STR_VAR resref RET real_name END
+				PATCH_IF (NOT ~%real_name%~ STRING_EQUAL ~~) BEGIN
+					WRITE_ASCIIE (LONG_AT 0x2bc + index * 0x14) ~%real_name%~ (8)
+					SPRINT message @447
+				END ELSE BEGIN
+					LPF delete_cre_item INT_VAR index slot_num END
+					SPRINT message @444
+				END
+				LPM log_fix
+			END
+		END
+
+		// override, class, race, general and default scripts
+		FOR (index = 0; index < 5; ++index) BEGIN
+			READ_ASCII (0x248 + index * 0x08) resref (8) NULL
+			TO_UPPER resref
+			PATCH_IF (VARIABLE_IS_SET $script_probable_names(~%resref%~) AND NOT FILE_EXISTS_IN_GAME ~%resref%.bcs~) BEGIN
+				SPRINT real_name $script_probable_names(~%resref%~)
+				PATCH_IF (FILE_EXISTS_IN_GAME ~%real_name%.bcs~) BEGIN
+					SPRINT message @448
+					LPM log_warning
+				END
+			END
+		END
+
+		READ_ASCII 0x2cc resref (8) NULL
+		LPF is_broken_reference STR_VAR resref type = ~dlg~ RET broken END
+		PATCH_IF (broken && FILE_EXISTS_IN_GAME ~%SOURCE_RES%.dlg~) BEGIN
+			SPRINT message @445
+			LPM log_warning
+		END
+
+		READ_LONG 0x28 animation
+		LOOKUP_IDS_SYMBOL_OF_INT symbol ~animate~ animation
+		PATCH_IF (animation != "-1" && ~%symbol%~ STRING_EQUAL ~%animation%~) BEGIN // -1: creature without animation
+			SPRINT message @446
+			LPM log_warning
+		END
+	END
+BUT_ONLY
+
+LAM show_fix_report

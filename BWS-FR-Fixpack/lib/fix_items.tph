@@ -1,0 +1,175 @@
+/**
+ * Generic item fixes.
+ *
+ * Deliberately not done, because wrong or harmful on the Enhanced Editions:
+ *   - rewriting the effect indexes without moving the effects (swaps the effects of HAMM06.ITM);
+ *   - "invalid" item types 41 to 73: they exist in ITEMTYPE.2DA (clubs, great swords, bucklers...);
+ *   - magical flag on enchanted items: both fields work independently;
+ *   - two-handed flag deduced from the animation, melee animation probabilities, ability location.
+ */
+
+// Type of the resource used by an effect. The opcodes which only remove or block a resource are left out.
+ACTION_DEFINE_ASSOCIATIVE_ARRAY effect_resource_types BEGIN
+	67  => ~cre~ // summon
+	111 => ~itm~ // create magical weapon
+	122 => ~itm~ // create inventory item
+	135 => ~cre~ // polymorph
+	146 => ~spl~ // cast spell at creature
+	147 => ~spl~ // learn spell
+	148 => ~spl~ // cast spell at point
+	151 => ~cre~ // replace creature
+	171 => ~spl~ // give ability
+	177 => ~eff~ // use EFF file
+	232 => ~spl~ // cast spell on condition
+	248 => ~eff~ // melee effect
+	249 => ~eff~ // ranged effect
+	255 => ~itm~ // create inventory item (days)
+	326 => ~spl~ // apply effects list
+END
+
+// Missing resource => number of items which use it, last one of them
+ACTION_CLEAR_ARRAY missing_num
+ACTION_CLEAR_ARRAY missing_item
+ACTION_DEFINE_ASSOCIATIVE_ARRAY missing_num BEGIN END
+
+LAM start_report
+
+COPY_EXISTING_REGEXP GLOB ~^.+\.itm$~ ~override~
+	LPF read_abilities_and_effects
+		INT_VAR ability_size = 0x38
+		STR_VAR expected_signature = ~ITM V1  ~
+		RET valid abil_off abil_num fx_off fx_idx fx_num
+	END
+	PATCH_IF (NOT valid) BEGIN
+		SPRINT message @410
+		LPM log_warning
+	END ELSE BEGIN
+		READ_SHORT 0x1c item_type
+		SET is_bow = (item_type == 15)
+		SET is_sling = (item_type == 18)
+		SET is_crossbow = (item_type == 27)
+		SET is_weapon = (item_type >= 15 && item_type <= 30) || item_type == 44 || item_type == 57 || item_type == 69
+
+		// The item left when the charges are used up does not exist: the used up item disappears
+		READ_ASCII 0x10 used_up_item (8) NULL
+		LPF is_broken_reference STR_VAR resref = EVAL ~%used_up_item%~ type = ~itm~ RET broken END
+		PATCH_IF (broken) BEGIN
+			WRITE_ASCIIE 0x10 ~~ (8)
+			SPRINT message @420
+			LPM log_fix
+		END
+
+		READ_ASCII 0x3a inventory_icon (8) NULL
+		SET has_inventory_icon = FILE_EXISTS_IN_GAME ~%inventory_icon%.bam~
+		FOR (i = 0; i < abil_num; ++i) BEGIN
+			SET ability = abil_off + i * 0x38
+			READ_BYTE ability attack_type
+			READ_BYTE (ability + 0x02) location
+			READ_ASCII (ability + 0x04) ability_icon (8) NULL
+
+			// Location 3 (quick item) with attack type 0: crash on use. Magical is the only usable type.
+			PATCH_IF (location == 3 && attack_type == 0) BEGIN
+				WRITE_BYTE ability 3
+				SPRINT message @421
+				LPM log_fix
+			END
+			// Location 1 (weapon): same crash, but the type could be melee, ranged or launcher
+			PATCH_IF (location == 1 && attack_type == 0) BEGIN
+				SPRINT message @426
+				LPM log_warning
+			END
+
+			// Only the abilities of locations 1 and 3 are displayed
+			LPF is_broken_reference STR_VAR resref = EVAL ~%ability_icon%~ type = ~bam~ RET broken END
+			PATCH_IF (broken && has_inventory_icon && (location == 1 || location == 3)) BEGIN
+				WRITE_ASCIIE (ability + 0x04) ~%inventory_icon%~ (8)
+				SPRINT message @422
+				LPM log_fix
+			END
+
+			// Launcher without any attack animation: neither swing (0x2c, 0x2e, 0x30) nor arrow, bolt or bullet
+			PATCH_IF ((is_bow || is_crossbow || is_sling) && (attack_type == 2 || attack_type == 4)) BEGIN
+				SET has_animation = 0
+				FOR (field = 0x2c; field <= 0x36; field += 2) BEGIN
+					SET has_animation = has_animation || (SHORT_AT (ability + field) != 0)
+				END
+				PATCH_IF (NOT has_animation) BEGIN
+					WRITE_SHORT (ability + 0x32) is_bow
+					WRITE_SHORT (ability + 0x34) is_crossbow
+					WRITE_SHORT (ability + 0x36) is_sling
+					SPRINT message @423
+					LPM log_fix
+				END
+			END
+		END
+
+		// Old mods equip a weapon with an EFF file which gave a bonus against some creatures in the original
+		// game, but deals direct damage in the Enhanced Editions. The creatures to aim at are no longer known.
+		PATCH_IF (is_weapon) BEGIN
+			FOR (i = fx_idx; i < fx_idx + fx_num; ++i) BEGIN
+				SET effect = fx_off + i * 0x30
+				READ_SHORT effect opcode
+				READ_BYTE (effect + 0x02) target
+				READ_ASCII (effect + 0x14) eff_file (8) NULL
+				PATCH_IF (opcode == 177 && target == 1 && FILE_EXISTS_IN_GAME ~%eff_file%.eff~) BEGIN
+					SET eff_opcode = 0
+					INNER_PATCH_FILE ~%eff_file%.eff~ BEGIN
+						READ_LONG 0x10 eff_opcode ELSE 0
+					END
+					PATCH_IF (eff_opcode == 12) BEGIN
+						SPRINT message @424
+						LPM log_warning
+					END
+				END
+			END
+		END
+
+		// Missing resources of the effects: equipped effects (-1), then those of each ability
+		FOR (i = 0 - 1; i < abil_num; ++i) BEGIN
+			SET first = fx_idx
+			SET count = fx_num
+			PATCH_IF (i >= 0) BEGIN
+				READ_SHORT (abil_off + i * 0x38 + 0x1e) count
+				READ_SHORT (abil_off + i * 0x38 + 0x20) first
+			END
+			FOR (j = first; j < first + count && fx_off + (j + 1) * 0x30 <= SOURCE_SIZE; ++j) BEGIN
+				READ_SHORT (fx_off + j * 0x30) opcode
+				PATCH_IF (VARIABLE_IS_SET $effect_resource_types(~%opcode%~)) BEGIN
+					SPRINT type $effect_resource_types(~%opcode%~)
+					READ_ASCII (fx_off + j * 0x30 + 0x14) resref (8) NULL
+					LPF is_broken_reference STR_VAR resref type RET broken END
+					PATCH_IF (broken) BEGIN
+						SPRINT missing ~%resref%.%type%~
+						TO_UPPER missing
+						PATCH_IF (NOT VARIABLE_IS_SET $missing_num(~%missing%~)) BEGIN
+							SET $missing_num(~%missing%~) = 0
+							SPRINT $missing_item(~%missing%~) ~~
+						END
+						SPRINT last_item $missing_item(~%missing%~)
+						PATCH_IF (NOT ~%last_item%~ STRING_EQUAL ~%SOURCE_FILE%~) BEGIN // several effects of the same item
+							SET $missing_num(~%missing%~) = $missing_num(~%missing%~) + 1
+							SPRINT $missing_item(~%missing%~) ~%SOURCE_FILE%~
+						END
+					END
+				END
+			END
+		END
+
+		PATCH_IF (item_type == 36 && NOT FILE_EXISTS_IN_GAME ~%SOURCE_RES%.sto~) BEGIN
+			SPRINT message @425
+			LPM log_warning
+		END
+	END
+BUT_ONLY
+
+// One warning for each missing resource, because the same one may be used by hundreds of items
+ACTION_PHP_EACH missing_num AS missing => item_count BEGIN
+	OUTER_SPRINT SOURCE_FILE ~%missing%~
+	OUTER_SPRINT last_item $missing_item(~%missing%~)
+	OUTER_PATCH ~~ BEGIN
+		SPRINT message @427
+		LPM log_warning
+	END
+END
+
+LAM show_fix_report

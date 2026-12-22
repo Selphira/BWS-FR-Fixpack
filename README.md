@@ -194,8 +194,57 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 - Animal Companions v1.6
 - Homeward bound v8
-- Lolfixer v19022016
 - The Grey Clan Episode I: In Candlelight v1.9
+
+### Correctifs génériques
+
+Ces composants s'installent à la fin de l'installation, sur les Enhanced Editions (BGEE, BG2EE, EET). Ils corrigent les ressources du jeu, quel que soit le mod en cause, et peuvent être désinstallés.
+Les erreurs dont la solution est certaine sont corrigées, les autres sont signalées.
+
+- **Objets** (composant 20)
+  - L'objet laissé une fois les charges épuisées n'existe pas : la référence est retirée
+  - Une capacité utilisable depuis un emplacement rapide n'a pas de type, ce qui fait planter le jeu : elle devient une capacité magique
+  - L'icône d'une capacité n'existe pas : elle est remplacée par l'icône d'inventaire
+  - Un arc, une arbalète ou une fronde n'a aucune animation d'attaque : l'animation de tir correspondante est attribuée
+  - Signalés : les armes qui blessent leur porteur lorsqu'elles sont équipées, les capacités d'arme sans type, qui peuvent faire planter le jeu, les conteneurs sans contenu (fichier STO manquant), et les ressources inexistantes utilisées par les effets des objets (un avertissement par ressource)
+- **Sorts** (composant 21)
+  - Un effet de lancement vise une cible non prise en charge : il vise désormais le lanceur
+- **Créatures** (composant 22)
+  - Un objet de l'inventaire est désigné par un nom mal orthographié (`_BOW05` au lieu de `BOW05`) : le bon nom est rétabli
+  - Des objets, des sorts connus ou des sorts mémorisés n'existent pas : ils sont retirés
+  - Un emplacement d'inventaire désigne un objet absent de la liste : il est vidé
+  - Un pouvoir inné est connu à un niveau autre que le premier : il y est ramené
+  - Signalés : les dialogues inexistants alors qu'un dialogue porte le nom de la créature, les scripts inexistants alors qu'un script au nom proche existe, les sorts connus à un niveau impossible, et les animations inconnues
+- **Magasins** (composant 23)
+  - Un objet en vente n'existe pas : il est retiré du stock
+  - Un objet en vente est marqué comme impossible à lâcher : la marque est retirée du stock
+  - Signalés : les objets en vente impossibles à lâcher par nature, et les services désactivés alors que le magasin a de quoi les proposer (vente, rachat, soins, boissons)
+- **Zones** (composant 24)
+  - Un objet placé dans un conteneur est désigné par un nom mal orthographié : le bon nom est rétabli
+  - Un objet placé dans un conteneur n'existe pas : il est retiré
+  - Signalés : les conteneurs remplis mais sans contour, les zones sans script valide alors qu'un script porte leur nom, les sons d'ambiance inexistants, et les créatures déclarées intégrées à une zone qui ne les contient pas
+- **Icônes de portrait des objets équipés** (composant 26, repris du composant 9 de Lolfixer)
+  - L'icône de portrait d'un bonus accordé tant que l'objet est équipé disparaissait aussitôt (timing 0) ou restait après le retrait de l'objet (timing 1) : elle s'affiche désormais tant que l'objet est équipé
+  - Un objet maudit déplaçable n'a pas l'icône « Maudit » : elle est ajoutée. Les objets impossibles à lâcher sont exclus, car des mods marquent ainsi comme maudits des objets cachés de créatures, PNJ recrutables compris
+  - Signalés : les bonus d'équipement sans icône (chance, résistances, protection contre la magie, infravision, non-détection, régénération, immunité au charme, action libre, poison, vitesse, vocalisation), car l'auteur peut avoir voulu un objet sans icône, et les icônes de bonus qui ne visent pas le porteur ou utilisent un timing inhabituel
+
+- **Prévention des plantages connus** (composant 25, également disponible sur PSTEE)
+  - Recherche, dans les objets, les sorts, les fichiers EFF et les créatures, les effets que l'IESDP signale comme faisant planter ou figeant le jeu ([BGEE, BG2EE, EET](https://gibberlings3.github.io/iesdp/opcodes/bgee.htm), [PSTEE](https://gibberlings3.github.io/iesdp/opcodes/pstee.htm)), ainsi que les plantages décrits dans les [formats de fichier](https://gibberlings3.github.io/iesdp/file_formats/index.htm)
+  - Effets désactivés, sans toucher aux autres effets de la ressource :
+    - couleur appliquée à un emplacement inexistant (opcodes 7, 8, 9, 50, 51 et 52)
+    - poison, régénération ou effet répété d'un type inexistant (opcodes 25, 98 et 272)
+    - étincelles d'une couleur inexistante (opcode 41, sauf PSTEE)
+    - création d'une arme magique sans objet désigné (opcode 111)
+    - métamorphose en une créature morte, endormie, gelée ou pétrifiée (opcode 135)
+    - lueur d'incantation d'un type inexistant (opcode 140)
+    - animations `explode` et `fire` (opcode 215)
+    - augmentation de la compétence Hallebarde (opcode 233)
+    - protection contre le pistage accordée par un objet équipé (opcode 308)
+  - Une variable modifiée sans cible figeait le jeu (opcode 265) : l'effet vise désormais le lanceur
+  - Une liste de sorts utilise le type de lancement 2 (opcode 214) : il est remplacé par celui des autres sorts de la liste
+  - Une contingence ou un séquenceur n'a pas de textes dans l'interface (opcodes 234 et 257) : ceux du sort équivalent du jeu lui sont attribués
+  - Un menu de l'interface contient un mot de 64 caractères ou plus sans guillemets, ce qui fait planter le jeu (sauf PSTEE) : le mot est mis entre guillemets, ce qui ne change pas sa lecture
+  - Signalés : les listes de sorts dont le bon type est inconnu, les contingences sans clé d'activation, l'opcode 312, les objets utilisés comme poings dont une capacité exige un lanceur, les projectiles alignés entre le lanceur et la cible avec une vitesse nulle, les zones contenant des objets en mosaïque (sauf PSTEE), et les attributs `control_var` et `time_of_day` des fichiers INI d'apparition des créatures
 
 ### Vérifications
 

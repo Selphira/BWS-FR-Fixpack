@@ -2,6 +2,13 @@
 @0   = ~Application des patches sur les mods contenus dans le dossier du jeu~
 @1   = ~Vérification de problèmes connus~
 @10  = ~BG2EE: Corrections mineures de sorts~
+@20  = ~Correctifs génériques des objets~
+@21  = ~Correctifs génériques des sorts~
+@22  = ~Correctifs génériques des créatures~
+@23  = ~Correctifs génériques des magasins~
+@24  = ~Correctifs génériques des zones~
+@25  = ~Prévention des plantages connus~
+@26  = ~Icônes de portrait des objets équipés~
 
 // Component 0
 @100 = ~Le dossier '%FIXPACK%' est introuvable. Assurez-vous qu'il se trouve dans le répertoire actuel.~
@@ -48,3 +55,77 @@ Les identifiants plus grands que 255 ne sont pas pris en compte par le moteur du
 Il est conseillé de refaire une installation en supprimant un ou plusieurs des composants listés ci-dessous.~
 @312 = ~Modifications :~
 @313 = ~... aucun problème !~
+
+// Components 20 to 26
+@400 = ~[corrigé] %SOURCE_FILE% : %message%~
+@401 = ~%SOURCE_FILE% : %message%~
+@402 = ~Bilan : %nb_fixed% correction(s), %nb_warnings% avertissement(s)~
+@403 = ~%nb_warnings% problème(s) détecté(s) sans correction sûre, ressources inchangées :~
+@404 = ~Ce composant est réservé aux Enhanced Editions (BGEE, BG2EE, EET)~
+@405 = ~Ce composant est réservé aux Enhanced Editions (BGEE, BG2EE, EET, PSTEE)~
+@410 = ~format inattendu ou fichier tronqué, ressource ignorée~
+
+@420 = ~l'objet laissé une fois les charges épuisées n'existe pas (%used_up_item%.ITM), l'objet disparaîtra~
+@421 = ~la capacité n°%i% n'avait pas de type et faisait planter le jeu à son utilisation, type Magique attribué~
+@422 = ~l'icône de la capacité n°%i% n'existe pas (%ability_icon%.BAM), remplacée par l'icône d'inventaire (%inventory_icon%.BAM)~
+@423 = ~la capacité n°%i% de cette arme de tir n'avait aucune animation d'attaque, animation de tir attribuée~
+@424 = ~l'arme inflige des dégâts à son porteur lorsqu'elle est équipée (%eff_file%.EFF)~
+@425 = ~le contenu de ce conteneur n'existe pas (%SOURCE_RES%.STO), l'ouvrir peut faire planter le jeu~
+@426 = ~la capacité n°%i%, utilisable comme une arme, n'a pas de type et peut faire planter le jeu à son utilisation~
+@427 = ~cette ressource n'existe pas, alors que les effets de %item_count% objet(s) l'utilisent, dont %last_item%~
+
+@430 = ~l'effet de lancement n°%i% (opcode %opcode%) visait une cible non prise en charge, il vise désormais le lanceur~
+
+@440 = ~l'emplacement d'inventaire n°%index% désignait un objet inexistant (n°%slot% sur %item_num%), emplacement vidé~
+@441 = ~le pouvoir inné %resref%.SPL était connu à un niveau invalide (%level%), ramené à 0~
+@442 = ~le sort connu "%resref%.SPL" n'existe pas, retiré~
+@443 = ~le sort mémorisé "%resref%.SPL" n'existe pas, retiré~
+@444 = ~l'objet "%resref%.ITM" n'existe pas, retiré de l'inventaire~
+@445 = ~le dialogue %resref%.DLG n'existe pas, alors que %SOURCE_RES%.DLG existe~
+@446 = ~l'animation %animation% est absente d'ANIMATE.IDS~
+@447 = ~l'objet "%resref%.ITM" n'existe pas, remplacé par %real_name%.ITM dont il est la forme mal orthographiée~
+@448 = ~le script %resref%.BCS n'existe pas, alors que %real_name%.BCS existe~
+@449 = ~le sort %resref%.SPL est connu à un niveau impossible (%level%, en comptant à partir de 0)~
+
+@450 = ~l'objet en vente "%resref%.ITM" n'existe pas, retiré du stock~
+@451 = ~l'objet en vente %resref%.ITM était marqué comme impossible à lâcher, marque retirée du stock~
+@452 = ~l'objet en vente %resref%.ITM est impossible à lâcher par nature, son acheteur ne pourra plus s'en défaire~
+@453 = ~le magasin a %sale_num% objet(s) en stock, mais la vente au joueur est désactivée~
+@454 = ~le magasin accepte %purchase_num% type(s) d'objets, mais le rachat au joueur est désactivé~
+@455 = ~le temple propose %cure_num% soin(s), mais la vente de soins est désactivée~
+@456 = ~l'établissement propose %drink_num% boisson(s), mais la vente de boissons est désactivée~
+
+@460 = ~l'objet "%resref%.ITM" du conteneur n°%index% n'existe pas, retiré~
+@461 = ~l'objet "%resref%.ITM" du conteneur n°%index% n'existe pas, remplacé par %real_name%.ITM dont il est la forme mal orthographiée~
+@462 = ~le conteneur n°%index% contient %count% objet(s), mais n'a pas de contour : il est probablement inaccessible~
+@463 = ~la zone n'a pas de script valide ("%resref%"), alors que %SOURCE_RES%.BCS existe~
+@464 = ~le son d'ambiance %resref%.WAV n'existe pas~
+@465 = ~la créature n°%index% (%resref%.CRE) est déclarée intégrée à la zone, qui ne la contient pas~
+
+@470 = ~l'effet de couleur (opcode %opcode%) visait un emplacement inexistant (%location%) et faisait planter le jeu, effet désactivé~
+@471 = ~l'effet périodique (opcode %opcode%) avait un type inexistant (%param2%) et faisait planter le jeu, effet désactivé~
+@472 = ~l'effet d'étincelles (opcode 41) avait une couleur inexistante (%color%) et faisait planter le jeu, effet désactivé~
+@473 = ~l'effet de création d'arme magique (opcode 111) ne désignait aucun objet et pouvait faire planter le jeu, effet désactivé~
+@474 = ~la métamorphose en %resource%.CRE (opcode 135) faisait planter le jeu, car cette créature est morte, endormie, gelée ou pétrifiée, effet désactivé~
+@475 = ~la lueur d'incantation (opcode 140) avait un type inexistant (%param2%) et faisait planter le jeu, effet désactivé~
+@476 = ~l'animation %resource% (opcode 215) faisait planter le jeu, effet désactivé~
+@477 = ~l'augmentation de la compétence Hallebarde (opcode 233) faisait planter le jeu, effet désactivé~
+@478 = ~la protection contre le pistage (opcode 308) accordée par l'objet équipé faisait planter le jeu, effet désactivé~
+@479 = ~la modification de la variable %resource% (opcode 265) n'avait pas de cible et figeait le jeu, elle vise désormais le lanceur~
+@480 = ~l'effet d'opcode 312 est signalé comme pouvant faire planter le jeu~
+@481 = ~la contingence ou le séquenceur (opcode %opcode%) n'a pas de clé d'activation et peut faire planter le jeu~
+@482 = ~%faulty_num% sort(s) de la liste avaient le type de lancement 2, sans effet ou faisant planter le jeu, remplacé par le type %common_type% des autres sorts~
+@483 = ~%faulty_num% sort(s) de la liste ont le type de lancement 2, sans effet ou faisant planter le jeu~
+@484 = ~la contingence ou le séquenceur %key% n'avait pas de textes dans l'interface et faisait planter le jeu, textes de %model% attribués~
+@485 = ~la contingence ou le séquenceur %key% n'a pas de textes dans l'interface (mageBookStrings) et peut faire planter le jeu~
+@486 = ~la capacité n°%i% exige un lanceur (%launcher%), alors que cet objet est placé dans l'emplacement des poings, où cela fait planter le jeu~
+@487 = ~le projectile aligné entre le lanceur et la cible a une vitesse nulle, ce qui fait planter le jeu~
+@488 = ~la zone contient %tiled_num% objet(s) en mosaïque (tiled objects), mal pris en charge par le moteur, qui peuvent faire planter le jeu~
+@489 = ~l'attribut %attribute% fait planter le jeu à cause d'un défaut du moteur~
+@490 = ~le mot %word%, de %length% caractères, n'était pas entre guillemets et faisait planter le jeu, guillemets ajoutés~
+
+@491 = ~l'effet d'équipement n°%index% (opcode %opcode%) accorde un bonus sans aucune icône de portrait, icône habituelle : %icon%~
+@492 = ~l'icône de portrait %icon% (effet d'équipement n°%index%) disparaissait aussitôt (timing 0) alors que son bonus dure tant que l'objet est équipé, timing 2 (tant qu'équipé) attribué~
+@493 = ~l'icône de portrait %icon% (effet d'équipement n°%index%) restait après le retrait de l'objet (timing 1), timing 2 (tant qu'équipé) attribué~
+@494 = ~l'icône de portrait %icon% (effet d'équipement n°%index%) utilise la cible %target% et le timing %timing%, elle risque de ne pas s'afficher sur le porteur tant que l'objet est équipé~
+@495 = ~objet maudit déplaçable sans l'icône de portrait Maudit (35), icône ajoutée~

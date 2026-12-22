@@ -1,0 +1,524 @@
+/**
+ * Effects and resources which crash or freeze the game.
+ *
+ * Source: every crash documented by the IESDP for the effects of the Enhanced Editions, and for the version 1 of
+ * the file formats
+ *   https://gibberlings3.github.io/iesdp/opcodes/bgee.htm
+ *   https://gibberlings3.github.io/iesdp/opcodes/pstee.htm
+ *   https://gibberlings3.github.io/iesdp/file_formats/index.htm
+ *
+ * When the intended value is certain, it is restored. Otherwise the effect is disabled: it never worked, since the
+ * game crashes as soon as it is used, and the other effects of the resource are preserved.
+ * The other resources are only reported when their intended content is unknown.
+ *
+ * Deliberately not done:
+ *   - 177 used by a container, 186 saved during its delay, 198 when two creatures reflect each other: they depend on
+ *     the course of the game, the resources themselves are valid;
+ *   - 176 and 184: these crashes only exist in the original Planescape: Torment;
+ *   - 7, 8, 51 and 52 with a valid location in the low byte and other data above it: used by the unmodded games;
+ *   - locations 39 and 40: accepted by the IESDP.
+ *   - ITM abilities with attack type 0: handled by the generic item fixes (fix_items.tph);
+ *   - ITM and SPL ability target 6: it cannot be selected by the player, and the unmodded BG2EE uses it
+ *     (SPCL921A.SPL, SPWISH25.SPL), see fix_spells.tph;
+ *   - PRO "Comet" flag: the IESDP only says that some combinations of speed and width crash, without naming them;
+ *   - ARE tiled objects in PSTEE: their use by this game has not been checked.
+ */
+
+// Opcodes to check, the others are skipped at once
+ACTION_DEFINE_ASSOCIATIVE_ARRAY crash_opcodes BEGIN
+	7   => 1 // set color
+	8   => 1 // change color by RGB
+	9   => 1 // glow pulse
+	25  => 1 // poison
+	41  => 1 // sparkle
+	50  => 1 // glow by RGB
+	51  => 1 // strong/dark color by RGB
+	52  => 1 // very bright color by RGB
+	98  => 1 // regeneration
+	111 => 1 // create magical weapon
+	135 => 1 // polymorph
+	140 => 1 // casting glow
+	143 => 1 // create item in slot: items used as fists
+	214 => 1 // select spell
+	215 => 1 // play visual effect
+	233 => 1 // proficiency
+	234 => 1 // create contingency
+	257 => 1 // create spell sequencer
+	265 => 1 // modify global variable
+	272 => 1 // repeating EFF
+	308 => 1 // protection from tracking
+	312 => 1 // named "Crash" by the IESDP
+END
+
+// The colors of opcode 41 are not those of PSTEE, where the field is a number of animations
+OUTER_SET is_pstee = GAME_IS ~pstee~
+
+// 2DA used by opcode 214
+ACTION_CLEAR_ARRAY spell_lists
+ACTION_DEFINE_ASSOCIATIVE_ARRAY spell_lists BEGIN END
+// Activation key of a contingency or sequencer => spell of the unmodded game which behaves the same way
+ACTION_CLEAR_ARRAY contingency_models
+ACTION_DEFINE_ASSOCIATIVE_ARRAY contingency_models BEGIN END
+// Items placed in the fist slot. FIST.ITM is the default one, the others come from MONKFIST.2DA and opcode 143.
+ACTION_CLEAR_ARRAY fist_items
+ACTION_DEFINE_ASSOCIATIVE_ARRAY fist_items BEGIN
+	~FIST~ => 1
+END
+
+/**
+ * Check an effect.
+ *   effect           offset of the effect
+ *   is_v2            0: 0x30 bytes (ITM, SPL, CRE), 1: EFF V2 structure
+ *                    The effects embedded in a CRE have no 8 byte signature: effect = offset - 8
+ *   is_item, is_cre  type of the resource
+ *   activation_key   resource to which the engine attaches a contingency
+ */
+DEFINE_PATCH_MACRO ~check_effect~
+BEGIN
+	PATCH_IF (is_v2) BEGIN
+		READ_LONG (effect + 0x10) opcode
+	END ELSE BEGIN
+		READ_SHORT effect opcode
+	END
+	PATCH_IF (VARIABLE_IS_SET $crash_opcodes(~%opcode%~)) BEGIN
+		PATCH_IF (is_v2) BEGIN
+			SET target_off = effect + 0x14
+			SET param1_off = effect + 0x1c
+			SET resource_off = effect + 0x30
+			SET special_off = effect + 0x48
+			READ_SHORT (effect + 0x24) timing
+		END ELSE BEGIN
+			SET target_off = effect + 0x02
+			SET param1_off = effect + 0x04
+			SET resource_off = effect + 0x14
+			SET special_off = effect + 0x2c
+			READ_BYTE (effect + 0x0c) timing
+		END
+		READ_BYTE target_off target
+		READ_LONG param1_off param1
+		READ_LONG (param1_off + 4) param2
+		READ_ASCII resource_off resource (8) NULL
+		SET disable = 0
+
+		PATCH_IF (opcode == 7 || opcode == 8 || opcode == 9 || opcode == 50 || opcode == 51 || opcode == 52) BEGIN
+			// avatar, weapon, shield, helmet, whole body
+			SET location = param2 BAND 0xff
+			SET disable = NOT (location <= 6 || (location >= 16 && location <= 22) || (location >= 32 && location <= 40) ||
+				(location >= 48 && location <= 54) || location == 255)
+			SPRINT message @470
+		END
+		PATCH_IF (opcode == 25 || opcode == 98 || opcode == 272) BEGIN
+			SET disable = (param2 < 0 || param2 > 4)
+			SPRINT message @471
+		END
+		PATCH_IF (opcode == 41 && NOT is_pstee) BEGIN
+			SET color = param1 BAND 0xffff
+			SET disable = (color < 1 || color > 12)
+			SPRINT message @472
+		END
+		PATCH_IF (opcode == 111) BEGIN
+			SET disable = (~%resource%~ STRING_EQUAL ~~)
+			SPRINT message @473
+		END
+		PATCH_IF (opcode == 135 && NOT (~%resource%~ STRING_EQUAL ~~) && FILE_EXISTS_IN_GAME ~%resource%.cre~) BEGIN
+			SET state = 0
+			INNER_PATCH_FILE ~%resource%.cre~ BEGIN
+				READ_LONG 0x20 state ELSE 0
+			END
+			// sleeping, frozen, petrified, burnt, dead
+			SET disable = (state BAND (BIT0 BOR BIT6 BOR BIT7 BOR BIT9 BOR BIT11)) != 0
+			SPRINT message @474
+		END
+		PATCH_IF (opcode == 140) BEGIN
+			SET disable = (param2 >= 1 && param2 <= 8)
+			SPRINT message @475
+		END
+		PATCH_IF (opcode == 215 && (~%resource%~ STRING_EQUAL_CASE ~explode~ || ~%resource%~ STRING_EQUAL_CASE ~fire~)) BEGIN
+			// The animations of the game crash, but a mod may have added a real visual effect with the same name
+			SET disable = NOT (FILE_EXISTS_IN_GAME ~%resource%.vvc~ || FILE_EXISTS_IN_GAME ~%resource%.vef~)
+			SPRINT message @476
+		END
+		PATCH_IF (opcode == 233) BEGIN
+			SET disable = ((param2 BAND 0xffff) == 99 && ((param2 BLSR 16) BAND 0xffff) == 1)
+			SPRINT message @477
+		END
+		PATCH_IF (opcode == 308 && is_item) BEGIN
+			SET disable = (timing == 2 || timing == 5 || timing == 8)
+			SPRINT message @478
+		END
+
+		PATCH_IF (disable) BEGIN
+			// AC bonus of 0: without any effect, message nor icon
+			PATCH_IF (is_v2) BEGIN
+				WRITE_LONG (effect + 0x10) 0
+			END ELSE BEGIN
+				WRITE_SHORT effect 0
+			END
+			WRITE_LONG param1_off 0
+			WRITE_LONG (param1_off + 4) 0
+			WRITE_ASCIIE resource_off ~~ (8)
+			WRITE_LONG special_off 0
+			LPM log_fix
+		END
+
+		// Without target the game freezes. The variable is global: the creature aimed at does not matter.
+		// The target is not used by the effects of CRE files, nor by most of the EFF files.
+		PATCH_IF (opcode == 265 && target == 0 && NOT is_v2 && NOT is_cre) BEGIN
+			WRITE_BYTE target_off 1
+			SPRINT message @479
+			LPM log_fix
+		END
+		PATCH_IF (opcode == 312) BEGIN
+			SPRINT message @480
+			LPM log_warning
+		END
+		// Slot 10 of SLOTS.IDS. The slots of PSTEE have not been checked.
+		PATCH_IF (opcode == 143 && param1 == 10 && NOT is_pstee && NOT (~%resource%~ STRING_EQUAL ~~)) BEGIN
+			TO_UPPER resource
+			SET $fist_items(~%resource%~) = 1
+		END
+		PATCH_IF (opcode == 214 && param2 == 0 && FILE_EXISTS_IN_GAME ~%resource%.2da~) BEGIN
+			TO_UPPER resource
+			SET $spell_lists(~%resource%~) = 1
+		END
+		PATCH_IF ((opcode == 234 || opcode == 257) && NOT is_cre) BEGIN
+			PATCH_IF (~%activation_key%~ STRING_EQUAL ~~) BEGIN
+				SPRINT message @481
+				LPM log_warning
+			END ELSE BEGIN
+				SPRINT model ~SPWI710~ // spell sequencer
+				PATCH_IF (opcode == 234) BEGIN
+					SET type = (param2 BLSR 16) BAND 0xffff
+					PATCH_IF (type == 0) BEGIN SPRINT model ~SPWI908~ END // chain contingency
+					PATCH_IF (type == 1) BEGIN SPRINT model ~SPWI617~ END // contingency
+				END
+				TO_UPPER activation_key
+				SPRINT $contingency_models(~%activation_key%~) ~%model%~
+			END
+		END
+	END
+END
+
+LAM start_report
+
+// Items and spells. The unreadable ones are skipped: the generic item and spell fixes already report them.
+ACTION_FOR_EACH type IN itm spl BEGIN
+	OUTER_SET is_v2 = 0
+	OUTER_SET is_cre = 0
+	OUTER_SET is_item = (~%type%~ STRING_EQUAL ~itm~)
+	OUTER_SET entry_size = is_item ? 0x38 : 0x28
+	OUTER_SPRINT expected_signature ~SPL V1  ~
+	ACTION_IF (is_item) BEGIN
+		OUTER_SPRINT expected_signature ~ITM V1  ~
+	END
+	COPY_EXISTING_REGEXP GLOB ~^.+\.%type%$~ ~override~
+		LPF read_abilities_and_effects
+			INT_VAR ability_size = entry_size
+			STR_VAR expected_signature
+			RET valid abil_off abil_num fx_off fx_idx fx_num
+		END
+		PATCH_IF (valid) BEGIN
+			SPRINT activation_key ~%SOURCE_RES%~
+			// equipped or casting effects (-1), then those of each ability
+			FOR (i = 0 - 1; i < abil_num; ++i) BEGIN
+				SET first = fx_idx
+				SET count = fx_num
+				PATCH_IF (i >= 0) BEGIN
+					READ_SHORT (abil_off + i * entry_size + 0x1e) count
+					READ_SHORT (abil_off + i * entry_size + 0x20) first
+				END
+				FOR (j = first; j < first + count && fx_off + (j + 1) * 0x30 <= SOURCE_SIZE; ++j) BEGIN
+					SET effect = fx_off + j * 0x30
+					LPM check_effect
+				END
+			END
+		END
+	BUT_ONLY
+END
+
+OUTER_SET is_item = 0
+
+// External effects, effects embedded in the creatures, and spawn INI files.
+COPY_EXISTING_REGEXP GLOB ~^.+\.\(eff\|cre\|ini\)$~ ~override~
+	// Spawn attributes whose parser crashes the game. Their intended effect is unknown: commented out, the creatures
+	// would spawn regardless of the variable or of the time of day.
+	PATCH_IF (~%SOURCE_EXT%~ STRING_EQUAL_CASE ~ini~) BEGIN
+		PATCH_FOR_EACH attribute IN ~control_var~ ~time_of_day~ BEGIN
+			PATCH_IF (INDEX_BUFFER (CASE_INSENSITIVE EVALUATE_BUFFER ~^[ %TAB%]*%attribute%[ %TAB%]*=~) >= 0) BEGIN
+				SPRINT message @489
+				LPM log_warning
+			END
+		END
+	END
+	SPRINT signature ~~
+	PATCH_IF (SOURCE_SIZE >= 0x110) BEGIN
+		READ_ASCII 0 signature (8)
+	END
+	PATCH_IF (~%signature%~ STRING_EQUAL_CASE ~EFF V2.0~) BEGIN
+		SET is_v2 = 1
+		SET is_cre = 0
+		SET effect = 0
+		READ_ASCII 0x94 activation_key (8) NULL
+		LPM check_effect
+	END
+	PATCH_IF (~%signature%~ STRING_EQUAL_CASE ~CRE V1.0~ && SOURCE_SIZE >= 0x2d4) BEGIN
+		READ_BYTE 0x33 effect_version
+		READ_LONG 0x2c4 fx_off
+		READ_LONG 0x2c8 fx_num
+		SET is_v2 = (effect_version != 0)
+		SET is_cre = 1
+		SET size = is_v2 ? 0x108 : 0x30
+		SPRINT activation_key ~~
+		LPF is_valid_table INT_VAR offset = fx_off count = fx_num entry_size = size RET valid END
+		PATCH_IF (valid) BEGIN
+			FOR (j = 0; j < fx_num; ++j) BEGIN
+				SET effect = fx_off + j * size - (is_v2 ? 8 : 0)
+				LPM check_effect
+			END
+		END
+	END
+BUT_ONLY
+
+// Items used as fists: the fist slot reads the launcher required by an ability, only to crash. The ability may
+// be intended for another slot, where the launcher works: reported only.
+ACTION_IF (FILE_EXISTS_IN_GAME ~monkfist.2da~) BEGIN
+	COPY_EXISTING ~monkfist.2da~ ~override~
+		READ_2DA_ENTRIES_NOW monk_fists 2
+		FOR (row = 0; row < monk_fists; ++row) BEGIN
+			READ_2DA_ENTRY_FORMER monk_fists row 1 resref
+			TO_UPPER resref
+			SET $fist_items(~%resref%~) = 1
+		END
+	BUT_ONLY
+END
+ACTION_PHP_EACH fist_items AS item => _ BEGIN
+	ACTION_IF (FILE_EXISTS_IN_GAME ~%item%.itm~) BEGIN
+		COPY_EXISTING ~%item%.itm~ ~override~
+			LPF read_abilities_and_effects
+				INT_VAR ability_size = 0x38
+				STR_VAR expected_signature = ~ITM V1  ~
+				RET valid abil_off abil_num
+			END
+			FOR (i = 0; i < abil_num && valid; ++i) BEGIN
+				READ_BYTE (abil_off + i * 0x38 + 0x10) launcher
+				PATCH_IF (launcher != 0) BEGIN
+					SPRINT message @486
+					LPM log_warning
+				END
+			END
+		BUT_ONLY
+	END
+END
+
+// Projectiles lined up between the caster and the target: the speed sets the spacing of their animations, and
+// the game crashes when it is 0. The intended spacing is unknown.
+COPY_EXISTING_REGEXP GLOB ~^.+\.pro$~ ~override~
+	PATCH_IF (SOURCE_SIZE >= 0x100) BEGIN
+		READ_ASCII 0 signature (8)
+		READ_SHORT 0x0a speed
+		READ_LONG 0x2c extended_flags
+		PATCH_IF (~%signature%~ STRING_EQUAL_CASE ~PRO V1.0~ && speed == 0 && (extended_flags BAND BIT14) != 0) BEGIN
+			SPRINT message @487
+			LPM log_warning
+		END
+	END
+BUT_ONLY
+
+// Tiled objects of the areas: not fully supported by the engine, unused by BGEE, BG2EE and EET
+ACTION_IF (NOT is_pstee) BEGIN
+	COPY_EXISTING_REGEXP GLOB ~^.+\.are$~ ~override~
+		PATCH_IF (SOURCE_SIZE >= 0x11c) BEGIN
+			READ_ASCII 0 signature (8)
+			READ_LONG 0xb4 tiled_num
+			PATCH_IF (~%signature%~ STRING_EQUAL_CASE ~AREAV1.0~ && tiled_num > 0) BEGIN
+				SPRINT message @488
+				LPM log_warning
+			END
+		END
+	BUT_ONLY
+END
+
+// Menus: an unquoted word of 64 characters or more makes the engine abort. No keyword is that long, so the word
+// is read as a string: enclosing it in double quotes keeps its meaning. Only the menus of the mods are checked.
+// The lexer of PSTEE has not been examined by the IESDP.
+OUTER_SPRINT long_word ~[A-Za-z]~
+OUTER_FOR (i = 1; i < 64; ++i) BEGIN
+	OUTER_SPRINT long_word ~%long_word%[A-Za-z0-9]~
+END
+ACTION_IF (NOT is_pstee) BEGIN
+	ACTION_BASH_FOR ~override~ ~^.+\.[mM][eE][nN][uU]$~ BEGIN
+		COPY_EXISTING ~%BASH_FOR_FILE%~ ~override~
+			PATCH_IF (INDEX_BUFFER (CASE_SENSITIVE EVALUATE_BUFFER ~%long_word%~) >= 0) BEGIN
+				// Tokens of the IESDP: strings between double or single quotes, Lua code between backticks, comments
+				// from -- to the end of the line, and words made of letters and digits, which start with a letter
+				CLEAR_ARRAY word_starts
+				CLEAR_ARRAY word_ends
+				SET word_num = 0
+				SET pos = 0
+				WHILE (pos >= 0) BEGIN
+					SET pos = INDEX_BUFFER (CASE_SENSITIVE EVALUATE_BUFFER ~["'`]\|--\|%long_word%~ pos)
+					PATCH_IF (pos >= 0) BEGIN
+						READ_BYTE pos character
+						// an unterminated string or comment runs to the end of the file
+						PATCH_IF (character == 34) BEGIN
+							SET pos = INDEX_BUFFER (CASE_SENSITIVE EXACT_MATCH ~"~ (pos + 1))
+						END ELSE PATCH_IF (character == 39) BEGIN
+							SET pos = INDEX_BUFFER (CASE_SENSITIVE EXACT_MATCH ~'~ (pos + 1))
+						END ELSE PATCH_IF (character == 96) BEGIN
+							SET pos = INDEX_BUFFER (CASE_SENSITIVE EXACT_MATCH ~`~ (pos + 1))
+						END ELSE PATCH_IF (character == 45) BEGIN
+							SET pos = INDEX_BUFFER (CASE_SENSITIVE EVALUATE_BUFFER ~[%LNL%%MNL%]~ pos)
+						END ELSE BEGIN
+							SET end = pos + 64
+							SET in_word = 1
+							WHILE (in_word) BEGIN
+								SET in_word = 0
+								PATCH_IF (end < BUFFER_LENGTH) BEGIN
+									READ_BYTE end character
+									SET in_word = (character >= 48 && character <= 57) || (character >= 65 && character <= 90) ||
+										(character >= 97 && character <= 122)
+								END
+								PATCH_IF (in_word) BEGIN
+									SET end += 1
+								END
+							END
+							SET $word_starts(~%word_num%~) = pos
+							SET $word_ends(~%word_num%~) = end
+							SET word_num += 1
+							SET pos = end - 1
+						END
+						PATCH_IF (pos >= 0) BEGIN
+							SET pos += 1
+						END
+					END
+				END
+				// from the end, so that the offsets stay valid
+				FOR (k = word_num - 1; k >= 0; k -= 1) BEGIN
+					SET start = $word_starts(~%k%~)
+					SET end = $word_ends(~%k%~)
+					SET length = end - start
+					READ_ASCII start word (length)
+					INSERT_BYTES end 1
+					WRITE_ASCII end ~"~
+					INSERT_BYTES start 1
+					WRITE_ASCII start ~"~
+					SPRINT message @490
+					LPM log_fix
+				END
+			END
+		BUT_ONLY
+	END
+END
+
+// Lists of opcode 214: with casting type 2, a spell does nothing or crashes the game.
+// The type is replaced with the one shared by all the other spells of the list.
+ACTION_PHP_EACH spell_lists AS table => _ BEGIN
+	COPY_EXISTING ~%table%.2da~ ~override~
+		SET common_type = 0 - 1
+		SET is_certain = 1
+		SET faulty_num = 0
+		COUNT_2DA_ROWS 3 row_num
+		FOR (row = 0; row < row_num; ++row) BEGIN
+			READ_2DA_ENTRY row 2 3 casting_type
+			PATCH_IF (~%casting_type%~ STRING_EQUAL ~2~) BEGIN
+				SET faulty_num += 1
+			END ELSE PATCH_IF (~%casting_type%~ STRING_MATCHES_REGEXP ~^[01345]$~ == 0) BEGIN
+				PATCH_IF (common_type >= 0 && common_type != casting_type) BEGIN
+					SET is_certain = 0
+				END
+				SET common_type = casting_type
+			END
+		END
+		PATCH_IF (faulty_num > 0) BEGIN
+			PATCH_IF (is_certain && common_type >= 0) BEGIN
+				FOR (row = 0; row < row_num; ++row) BEGIN
+					READ_2DA_ENTRY row 2 3 casting_type
+					PATCH_IF (~%casting_type%~ STRING_EQUAL ~2~) BEGIN
+						SET_2DA_ENTRY row 2 3 common_type
+					END
+				END
+				SPRINT message @482
+				LPM log_fix
+			END ELSE BEGIN
+				SPRINT message @483
+				LPM log_warning
+			END
+		END
+	BUT_ONLY
+END
+
+// Contingencies and sequencers without any text in the interface: crash when the spell selection opens.
+// The entry of the equivalent spell is copied at the start of the table, so that an entry added later by a mod
+// (in the table or in a M_*.LUA file) prevails.
+OUTER_SET contingency_num = 0
+ACTION_PHP_EACH contingency_models AS _ => _ BEGIN
+	OUTER_SET contingency_num += 1
+END
+ACTION_IF (contingency_num > 0) BEGIN
+	// Many mods declare their texts in a M_*.LUA file, which the game loads after BGEE.LUA
+	ACTION_CLEAR_ARRAY declared_keys
+	ACTION_DEFINE_ASSOCIATIVE_ARRAY declared_keys BEGIN END
+	ACTION_BASH_FOR ~override~ ~^[mM]_.*\.[lL][uU][aA]$~ BEGIN
+		COPY_EXISTING ~%BASH_FOR_FILE%~ ~override~
+			PATCH_IF (INDEX_BUFFER (~mageBookStrings~) >= 0) BEGIN
+				PATCH_PHP_EACH contingency_models AS key => _ BEGIN
+					PATCH_IF (INDEX_BUFFER (CASE_INSENSITIVE EXACT_MATCH ~'%key%'~) >= 0 ||
+						INDEX_BUFFER (CASE_INSENSITIVE EXACT_MATCH ~"%key%"~) >= 0) BEGIN
+						SET $declared_keys(~%key%~) = 1
+					END
+				END
+			END
+		BUT_ONLY
+	END
+
+	OUTER_SET has_table = 0
+	ACTION_IF (FILE_EXISTS_IN_GAME ~bgee.lua~) BEGIN
+		COPY_EXISTING ~bgee.lua~ ~override~
+			SET table_off = INDEX_BUFFER (~mageBookStrings[ %TAB%]*=[ %TAB%%WNL%]*{~)
+			PATCH_IF (table_off >= 0) BEGIN
+				SET has_table = 1
+				SET entries_off = INDEX_BUFFER (~{~ table_off) + 1
+				PATCH_PHP_EACH contingency_models AS key => model BEGIN
+					// the key is either an identifier or a string
+					SET is_identifier = (~%key%~ STRING_MATCHES_REGEXP ~^[A-Z_][A-Z0-9_]*$~ == 0)
+					SET is_known = VARIABLE_IS_SET $declared_keys(~%key%~) ||
+						INDEX_BUFFER (CASE_SENSITIVE EXACT_MATCH ~['%key%']~) >= 0 ||
+						INDEX_BUFFER (CASE_SENSITIVE EXACT_MATCH ~["%key%"]~) >= 0
+					PATCH_IF (NOT is_known && is_identifier) BEGIN
+						SET is_known = INDEX_BUFFER (CASE_SENSITIVE EVALUATE_BUFFER ~[^A-Za-z0-9_]%key%[ %TAB%]*=[ %TAB%]*{~) >= 0
+					END
+					PATCH_IF (NOT is_known) BEGIN
+						SET model_off = INDEX_BUFFER (CASE_SENSITIVE EVALUATE_BUFFER ~[ %TAB%%WNL%{,]%model%[ %TAB%]*=[ %TAB%]*{~ table_off)
+						PATCH_IF (model_off >= 0 && NOT (~%key%~ STRING_CONTAINS_REGEXP ~['\]~ == 0)) BEGIN
+							SET model_off = INDEX_BUFFER (~{~ model_off + 1)
+							SET model_end = INDEX_BUFFER (~}~ model_off) + 1
+							READ_ASCII model_off entry (model_end - model_off)
+							SPRINT entry ~%WNL%%TAB%['%key%'] = %entry%,~
+							SET entry_length = STRING_LENGTH ~%entry%~
+							INSERT_BYTES entries_off entry_length
+							WRITE_ASCIIE entries_off ~%entry%~
+							SPRINT message @484
+							LPM log_fix
+						END ELSE BEGIN
+							SPRINT message @485
+							LPM log_warning
+						END
+					END
+				END
+			END
+		BUT_ONLY
+	END
+	ACTION_IF (NOT has_table) BEGIN
+		ACTION_PHP_EACH contingency_models AS key => _ BEGIN
+			ACTION_IF (NOT VARIABLE_IS_SET $declared_keys(~%key%~)) BEGIN
+				OUTER_SPRINT SOURCE_FILE ~BGEE.LUA~
+				OUTER_PATCH ~~ BEGIN
+					SPRINT message @485
+					LPM log_warning
+				END
+			END
+		END
+	END
+END
+
+LAM show_fix_report

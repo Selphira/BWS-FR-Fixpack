@@ -1,0 +1,38 @@
+/**
+ * Generic spell fixes.
+ *
+ * Deliberately not done, because wrong or harmful on the Enhanced Editions:
+ *   - rewriting the effect indexes without moving the effects (breaks OHBWI302.SPL and OHBWI304.SPL);
+ *   - ability location: bard songs and special abilities (types 0, 3, 5) belong to the innate button, and
+ *     location 0 deliberately hides an ability;
+ *   - level of the innate spells and ability targets 2 and 6: without effect on spells cast by scripts or effects;
+ *   - SpellCastInnate() replaced in all the scripts: no defect is documented for this trigger.
+ */
+
+LAM start_report
+
+COPY_EXISTING_REGEXP GLOB ~^.+\.spl$~ ~override~
+	LPF read_abilities_and_effects
+		INT_VAR ability_size = 0x28
+		STR_VAR expected_signature = ~SPL V1  ~
+		RET valid abil_off abil_num fx_off fx_idx fx_num
+	END
+	PATCH_IF (NOT valid) BEGIN
+		SPRINT message @410
+		LPM log_warning
+	END ELSE BEGIN
+		// The casting effects apply to the caster and do not support target 2 (preset target)
+		FOR (i = fx_idx; i < fx_idx + fx_num; ++i) BEGIN
+			SET effect = fx_off + i * 0x30
+			READ_SHORT effect opcode
+			READ_BYTE (effect + 0x02) target
+			PATCH_IF (target == 2) BEGIN
+				WRITE_BYTE (effect + 0x02) 1
+				SPRINT message @430
+				LPM log_fix
+			END
+		END
+	END
+BUT_ONLY
+
+LAM show_fix_report

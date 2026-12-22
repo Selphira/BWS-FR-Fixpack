@@ -1,0 +1,200 @@
+/**
+ * Portrait icons (opcode 142) of the bonuses granted by equipped items.
+ *
+ * Fixed:
+ *   - the icon of a bonus granted while the item is equipped uses timing 0, so it vanishes at once, or timing 1,
+ *     so it stays after the item is removed: set to timing 2 (while equipped), like the bonus;
+ *   - movable cursed item without the Cursed icon (35): icon added.
+ * Warned, left untouched:
+ *   - equipped bonus without any icon: the author may have wanted none (Lolfixer adds one);
+ *   - icon of an equipped bonus which targets someone else than the wearer, or uses an unusual timing.
+ * Deliberately not done:
+ *   - merging the fire (16) and cold (25) icons into Resist Fire/Cold (26): Lolfixer deletes effects to do it,
+ *     for a purely cosmetic result;
+ *   - Cursed icon on undroppable items: mods flag hidden creature items as cursed so that they cannot be removed,
+ *     the icon would then show on the portraits of joinable NPCs.
+ */
+
+// Icons of STATDESC.2DA which can show a bonus granted by an equipped effect; -1 when unused.
+// icon_a is the usual one, given in the warnings.
+DEFINE_PATCH_FUNCTION ~get_expected_icons~
+	INT_VAR
+		opcode = 0
+		param1 = 0
+		param2 = 0
+	RET
+		icon_a icon_b icon_c
+BEGIN
+	SET icon_a = 0 - 1
+	SET icon_b = 0 - 1
+	SET icon_c = 0 - 1
+	// Statistic modifiers, type 0 (cumulative), 1 (flat value) or 2 (percentage)
+	SET increase = ((param2 == 0 || param2 == 1) && param1 > 0) || (param2 == 2 && param1 > 100)
+	SET decrease = ((param2 == 0 || param2 == 1) && param1 < 0) || (param2 == 2 && param1 < 100)
+
+	PATCH_IF (opcode == 22 && increase) BEGIN // luck
+		SET icon_a = 32 // Good Luck
+	END
+	PATCH_IF (opcode == 22 && decrease) BEGIN
+		SET icon_a = 33 // Bad Luck
+	END
+	PATCH_IF (opcode == 27 && increase) BEGIN // acid resistance
+		SET icon_a = 24 // Protection From Acid
+	END
+	PATCH_IF (opcode == 28 && increase) BEGIN // cold resistance
+		SET icon_a = 25 // Protection From Cold
+		SET icon_b = 26 // Resist Fire/Cold
+	END
+	PATCH_IF (opcode == 29 && increase) BEGIN // electricity resistance
+		SET icon_a = 27 // Protection From Electricity
+	END
+	PATCH_IF (opcode == 30 && increase) BEGIN // fire resistance
+		SET icon_a = 16 // Protection From Fire
+		SET icon_b = 26 // Resist Fire/Cold
+	END
+	PATCH_IF ((opcode == 31 || opcode == 166) && increase) BEGIN // magic damage resistance, magic resistance
+		SET icon_a = 28 // Protection From Magic
+		SET icon_b = 63 // Magic Resistance
+	END
+	PATCH_IF (opcode == 48) BEGIN // cure silence
+		SET icon_a = 103 // Vocalize
+	END
+	PATCH_IF (opcode == 63) BEGIN // infravision
+		SET icon_a = 114 // Infravision
+	END
+	PATCH_IF (opcode == 69) BEGIN // non-detection
+		SET icon_a = 31 // Non-detectable
+	END
+	PATCH_IF (opcode == 98) BEGIN // regeneration
+		SET icon_a = 56 // Regeneration
+		SET icon_b = 42 // Regenerate
+		SET icon_c = 87 // Regenerating
+	END
+	PATCH_IF (opcode == 101 && param2 == 5) BEGIN // protection from charm
+		SET icon_a = 52 // Mind Shield
+	END
+	PATCH_IF (opcode == 163) BEGIN // free action
+		SET icon_a = 19 // Free Action
+	END
+	PATCH_IF (opcode == 173 && param1 > 0) BEGIN // poison resistance: no type field
+		SET icon_a = 30 // Protection From Poison
+	END
+	// Movement: a flat value (type 1) is not necessarily faster. Type 5 is the EE stacking percentage.
+	PATCH_IF (opcode == 176 && ((param2 == 0 && param1 > 0) || ((param2 == 2 || param2 == 5) && param1 > 100))) BEGIN
+		SET icon_a = 38 // Haste
+	END
+END
+
+// Expected icons of the equipped effect at "effect"; all -1 if it is not a bonus granted to the wearer
+DEFINE_PATCH_FUNCTION ~get_bonus_icons~
+	INT_VAR
+		effect = 0
+	RET
+		icon_a icon_b icon_c
+BEGIN
+	SET icon_a = 0 - 1
+	SET icon_b = 0 - 1
+	SET icon_c = 0 - 1
+	READ_SHORT effect opcode
+	READ_BYTE  (effect + 0x02) target
+	READ_SLONG (effect + 0x04) param1
+	READ_LONG  (effect + 0x08) param2
+	READ_BYTE  (effect + 0x0c) timing
+	// EE: the regeneration effect may display its own icon (special field)
+	PATCH_IF (target == 1 && timing == 2 && NOT (opcode == 98 && LONG_AT (effect + 0x2c) != 0)) BEGIN
+		LPF get_expected_icons INT_VAR opcode param1 param2 RET icon_a icon_b icon_c END
+	END
+END
+
+LAM start_report
+
+COPY_EXISTING_REGEXP GLOB ~^.+\.itm$~ ~override~
+	LPF read_abilities_and_effects
+		INT_VAR ability_size = 0x38
+		STR_VAR expected_signature = ~ITM V1  ~
+		RET valid abil_off abil_num fx_off fx_idx fx_num
+	END
+	PATCH_IF (NOT valid) BEGIN
+		SPRINT message @410
+		LPM log_warning
+	END ELSE BEGIN
+		SET first = fx_idx
+		SET last = fx_idx + fx_num
+
+		// Icons which go with a bonus: they must be displayed on the wearer as long as the item is equipped
+		FOR (j = first; j < last; ++j) BEGIN
+			SET icon_effect = fx_off + j * 0x30
+			PATCH_IF (SHORT_AT icon_effect == 142) BEGIN
+				READ_LONG (icon_effect + 0x08) icon
+				SET linked = 0
+				FOR (i = first; i < last && NOT linked; ++i) BEGIN
+					LPF get_bonus_icons INT_VAR effect = fx_off + i * 0x30 RET icon_a icon_b icon_c END
+					SET linked = (icon == icon_a || icon == icon_b || icon == icon_c)
+				END
+				PATCH_IF (linked) BEGIN
+					READ_BYTE (icon_effect + 0x02) target
+					READ_BYTE (icon_effect + 0x0c) timing
+					SET index = j - first
+					PATCH_IF (target == 1 && (timing == 0 || timing == 1)) BEGIN
+						WRITE_BYTE (icon_effect + 0x0c) 2
+						PATCH_IF (timing == 0) BEGIN
+							SPRINT message @492
+						END ELSE BEGIN
+							SPRINT message @493
+						END
+						LPM log_fix
+					END ELSE PATCH_IF (target != 1 || timing != 2) BEGIN
+						SPRINT message @494
+						LPM log_warning
+					END
+				END
+			END
+		END
+
+		// Bonuses without any icon, whatever its target and timing
+		FOR (i = first; i < last; ++i) BEGIN
+			LPF get_bonus_icons INT_VAR effect = fx_off + i * 0x30 RET icon_a icon_b icon_c END
+			PATCH_IF (icon_a >= 0) BEGIN
+				SET found = 0
+				FOR (j = first; j < last && NOT found; ++j) BEGIN
+					SET icon_effect = fx_off + j * 0x30
+					PATCH_IF (SHORT_AT icon_effect == 142) BEGIN
+						READ_LONG (icon_effect + 0x08) icon
+						SET found = (icon == icon_a || icon == icon_b || icon == icon_c)
+					END
+				END
+				PATCH_IF (NOT found) BEGIN
+					READ_SHORT (fx_off + i * 0x30) opcode
+					SET index = i - first
+					SET icon = icon_a
+					SPRINT message @491
+					LPM log_warning
+				END
+			END
+		END
+
+		// Movable cursed item: the Cursed icon tells why it cannot be removed. Done last, as it moves the effects.
+		READ_LONG 0x18 flags
+		PATCH_IF ((flags BAND BIT2) && (flags BAND BIT4)) BEGIN
+			SET found = 0
+			FOR (j = first; j < last && NOT found; ++j) BEGIN
+				SET icon_effect = fx_off + j * 0x30
+				SET found = (SHORT_AT icon_effect == 142 && LONG_AT (icon_effect + 0x08) == 35)
+			END
+			PATCH_IF (NOT found) BEGIN
+				LPF ADD_ITEM_EQEFFECT
+					INT_VAR
+						opcode       = 142
+						target       = 1
+						timing       = 2
+						parameter2   = 35
+						probability1 = 100
+				END
+				SPRINT message @495
+				LPM log_fix
+			END
+		END
+	END
+BUT_ONLY
+
+LAM show_fix_report

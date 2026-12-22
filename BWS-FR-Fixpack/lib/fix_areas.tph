@@ -1,0 +1,111 @@
+/**
+ * Generic area fixes.
+ *
+ * Deliberately not corrected:
+ *   - creatures of the spawn points and rest interruptions: the missing ones are groups of SPAWNGRP.2DA;
+ *   - areas without any script: allowed by the engine, and common in the unmodded game.
+ */
+
+LAM start_report
+
+COPY_EXISTING_REGEXP GLOB ~^.+\.are$~ ~override~
+	SET valid = 0
+	PATCH_IF (SOURCE_SIZE >= 0x11c) BEGIN
+		READ_ASCII 0 signature (8)
+		PATCH_IF (~%signature%~ STRING_EQUAL_CASE ~AREAV1.0~) BEGIN
+			READ_LONG  0x54 actor_off
+			READ_SHORT 0x58 actor_num
+			READ_LONG  0x70 container_off
+			READ_SHORT 0x74 container_num
+			READ_SHORT 0x76 item_num
+			READ_LONG  0x78 item_off
+			READ_SHORT 0x82 ambient_num
+			READ_LONG  0x84 ambient_off
+			LPF is_valid_table INT_VAR offset = actor_off     count = actor_num     entry_size = 0x110 RET valid_actors = valid END
+			LPF is_valid_table INT_VAR offset = container_off count = container_num entry_size = 0xc0  RET valid_containers = valid END
+			LPF is_valid_table INT_VAR offset = item_off      count = item_num      entry_size = 0x14  RET valid_items = valid END
+			LPF is_valid_table INT_VAR offset = ambient_off   count = ambient_num   entry_size = 0xd4  RET valid_ambients = valid END
+			SET valid = valid_actors && valid_containers && valid_items && valid_ambients
+			FOR (index = 0; index < container_num && valid; ++index) BEGIN
+				READ_LONG (container_off + index * 0xc0 + 0x40) first
+				READ_LONG (container_off + index * 0xc0 + 0x44) count
+				SET valid = (count == 0) || (first >= 0 && count > 0 && first + count <= item_num)
+			END
+		END
+	END
+
+	PATCH_IF (NOT valid) BEGIN
+		SPRINT message @410
+		LPM log_warning
+	END ELSE BEGIN
+		// Missing items. The offsets are read again each time, because entries are deleted.
+		FOR (index = 0; index < container_num; ++index) BEGIN
+			READ_LONG (LONG_AT 0x70 + index * 0xc0 + 0x44) count
+			FOR (i = count - 1; i >= 0; --i) BEGIN // backwards, because entries are deleted
+				SET item_index = LONG_AT (LONG_AT 0x70 + index * 0xc0 + 0x40) + i
+				READ_ASCII (LONG_AT 0x78 + item_index * 0x14) resref (8) NULL
+				PATCH_IF (NOT FILE_EXISTS_IN_GAME ~%resref%.itm~ AND
+				          ~%resref%~ STRING_MATCHES_REGEXP ~^[Rr][Nn][Dd].+$~ != 0) BEGIN // RNDxxx: random treasure
+					LPF get_real_item_name STR_VAR resref RET real_name END
+					PATCH_IF (NOT ~%real_name%~ STRING_EQUAL ~~) BEGIN
+						WRITE_ASCIIE (LONG_AT 0x78 + item_index * 0x14) ~%real_name%~ (8)
+						SPRINT message @461
+					END ELSE BEGIN
+						LPF fj_are_structure INT_VAR fj_delete_mode = item_index STR_VAR fj_structure_type = ~itm~ END
+						SPRINT message @460
+					END
+					LPM log_fix
+				END
+			END
+		END
+
+		// Containers with items but without bounding box, except the piles on the ground (type 4)
+		FOR (index = 0; index < container_num; ++index) BEGIN
+			SET container = LONG_AT 0x70 + index * 0xc0
+			READ_SHORT (container + 0x24) container_type
+			READ_LONG  (container + 0x38) box_top_left
+			READ_LONG  (container + 0x3c) box_bottom_right
+			READ_LONG  (container + 0x44) count
+			PATCH_IF (count > 0 && container_type != 4 && box_top_left == 0 && box_bottom_right == 0) BEGIN
+				SPRINT message @462
+				LPM log_warning
+			END
+		END
+
+		READ_ASCII 0x94 resref (8) NULL
+		PATCH_IF (NOT FILE_EXISTS_IN_GAME ~%resref%.bcs~ AND FILE_EXISTS_IN_GAME ~%SOURCE_RES%.bcs~) BEGIN
+			SPRINT message @463
+			LPM log_warning
+		END
+
+		READ_LONG 0x84 ambient_off
+		FOR (index = 0; index < ambient_num; ++index) BEGIN
+			SET ambient = ambient_off + index * 0xd4
+			READ_SHORT (ambient + 0x80) sound_num
+			FOR (i = 0; i < sound_num && i < 10; ++i) BEGIN
+				READ_ASCII (ambient + 0x30 + i * 0x08) resref (8) NULL
+				LPF is_broken_reference STR_VAR resref type = ~wav~ RET broken END
+				PATCH_IF (broken) BEGIN
+					SPRINT message @464
+					LPM log_warning
+				END
+			END
+		END
+
+		// Creatures flagged as embedded in the area (bit 0 cleared), whereas the area does not contain them
+		READ_LONG 0x54 actor_off
+		FOR (index = 0; index < actor_num; ++index) BEGIN
+			SET actor = actor_off + index * 0x110
+			READ_LONG  (actor + 0x28) flags
+			READ_ASCII (actor + 0x80) resref (8) NULL
+			READ_LONG  (actor + 0x8c) embedded_size
+			PATCH_IF ((flags BAND BIT0) == 0 && embedded_size == 0 AND NOT ~%resref%~ STRING_EQUAL ~~ AND
+			          NOT ~%resref%~ STRING_EQUAL_CASE ~NONE~) BEGIN
+				SPRINT message @465
+				LPM log_warning
+			END
+		END
+	END
+BUT_ONLY
+
+LAM show_fix_report
