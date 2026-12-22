@@ -1,0 +1,24 @@
+#!/bin/sh
+# Sets the VERSION of the Fixpack to the date and time of the commit (YmdHis).
+# Enable it once per clone: git config core.hooksPath .githooks
+#
+# Only the VERSION line of the staged file is changed: other unstaged changes of the TP2 stay unstaged.
+
+tp2="BWS-FR-Fixpack/BWS-FR-Fixpack.tp2"
+
+# Nothing to do if the commit does not touch the mod itself
+git diff --cached --quiet -- BWS-FR-Fixpack && exit 0
+
+version=$(date +%Y%m%d%H%M%S)
+expression="s/^VERSION ~[^~]*~/VERSION ~$version~/"
+
+entry=$(git ls-files -s -- "$tp2") || exit 1
+[ -n "$entry" ] || exit 0
+mode=${entry%% *}
+blob=$(git cat-file blob ":$tp2" | sed "$expression" | git hash-object -w --stdin) || exit 1
+git update-index --cacheinfo "$mode,$blob,$tp2" || exit 1
+
+if [ -f "$tp2" ]; then
+	sed "$expression" "$tp2" > "$tp2.tmp" && cat "$tp2.tmp" > "$tp2"
+	rm -f "$tp2.tmp"
+fi
