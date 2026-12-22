@@ -1,0 +1,69 @@
+/**
+ * Resources of the override folder whose name is longer than 8 characters.
+ *
+ * The engine identifies its resources by a name of 8 characters at most: it cannot load these ones. They are left by
+ * installers (temporary files, markers, typing errors) and may disturb EEex and some interface mods.
+ * Idea: Made in Heaven Meta-Mod, which deletes two of them
+ *   https://github.com/AngelGryph/MadeIn_Heaven_Meta-Mod/blob/main/mih_metamod/fixes/includes/illegal_files.tpa
+ *
+ * Deliberately not done:
+ *   - LUA, MENU, GLSL, SQL and TTF files: they may be loaded by their full name (EEex does so);
+ *   - files whose extension is not a resource type (MRK, G3, QD, D5...): markers of the mods, ignored by the engine.
+ */
+
+ACTION_DEFINE_ASSOCIATIVE_ARRAY resource_types BEGIN
+	~2DA~  => 1
+	~ARE~  => 1
+	~BAM~  => 1
+	~BCS~  => 1
+	~BMP~  => 1
+	~BS~   => 1
+	~CHU~  => 1
+	~CRE~  => 1
+	~DLG~  => 1
+	~EFF~  => 1
+	~IDS~  => 1
+	~INI~  => 1
+	~ITM~  => 1
+	~MOS~  => 1
+	~PLT~  => 1
+	~PRO~  => 1
+	~PVRZ~ => 1
+	~SPL~  => 1
+	~STO~  => 1
+	~TIS~  => 1
+	~VEF~  => 1
+	~VVC~  => 1
+	~WAV~  => 1
+	~WBM~  => 1
+	~WED~  => 1
+	~WFX~  => 1
+	~WMP~  => 1
+END
+
+LAM start_report
+
+ACTION_BASH_FOR ~override~ ~^.........+\...+$~ BEGIN
+	OUTER_SPRINT SOURCE_FILE ~%BASH_FOR_FILE%~
+	OUTER_SPRINT extension ~%BASH_FOR_EXT%~
+	ACTION_TO_UPPER extension
+	ACTION_IF (VARIABLE_IS_SET $resource_types(~%extension%~) && STRING_LENGTH ~%BASH_FOR_RES%~ > 8) BEGIN
+		OUTER_SET deleted = 0
+		ACTION_TRY
+			DELETE ~%BASH_FOR_FILESPEC%~
+			OUTER_SET deleted = NOT FILE_EXISTS ~%BASH_FOR_FILESPEC%~
+		WITH DEFAULT
+		END
+		OUTER_PATCH ~~ BEGIN
+			PATCH_IF (deleted) BEGIN
+				SPRINT message @500
+				LPM log_fix
+			END ELSE BEGIN
+				SPRINT message @501
+				LPM log_warning
+			END
+		END
+	END
+END
+
+LAM show_fix_report

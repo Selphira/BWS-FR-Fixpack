@@ -9,6 +9,8 @@
 @24  = ~Correctifs génériques des zones~
 @25  = ~Prévention des plantages connus~
 @26  = ~Icônes de portrait des objets équipés~
+@27  = ~Suppression des ressources au nom trop long~
+@28  = ~Compatibilité des interfaces entre les versions 2.6 et 2.7~
 
 // Component 0
 @100 = ~Le dossier '%FIXPACK%' est introuvable. Assurez-vous qu'il se trouve dans le répertoire actuel.~
@@ -56,7 +58,11 @@ Il est conseillé de refaire une installation en supprimant un ou plusieurs des 
 @312 = ~Modifications :~
 @313 = ~... aucun problème !~
 
-// Components 20 to 26
+@320 = ~Vérification des limites de kits et de sorts...~
+@321 = ~%kit_num% kit(s) de classe simple dépassent la limite de 256 kits du moteur (dernier numéro : %last_kit%), ils risquent de ne pas fonctionner. Il est conseillé d'installer moins de kits~
+@322 = ~les 49 emplacements %prefix%%level%01 à %prefix%%level%49 sont tous occupés : le jeu ne propose pas automatiquement les sorts de niveau %level% ajoutés au-delà~
+
+// Components 20 to 28
 @400 = ~[corrigé] %SOURCE_FILE% : %message%~
 @401 = ~%SOURCE_FILE% : %message%~
 @402 = ~Bilan : %nb_fixed% correction(s), %nb_warnings% avertissement(s)~
@@ -129,3 +135,8 @@ Il est conseillé de refaire une installation en supprimant un ou plusieurs des 
 @493 = ~l'icône de portrait %icon% (effet d'équipement n°%index%) restait après le retrait de l'objet (timing 1), timing 2 (tant qu'équipé) attribué~
 @494 = ~l'icône de portrait %icon% (effet d'équipement n°%index%) utilise la cible %target% et le timing %timing%, elle risque de ne pas s'afficher sur le porteur tant que l'objet est équipé~
 @495 = ~objet maudit déplaçable sans l'icône de portrait Maudit (35), icône ajoutée~
+
+@500 = ~nom de plus de 8 caractères, inutilisable par le jeu, fichier supprimé~
+@501 = ~nom de plus de 8 caractères, inutilisable par le jeu, mais le fichier n'a pas pu être supprimé~
+@502 = ~la fonction %missing%() manquait, alias de %known%() ajouté pour les mods d'interface~
+@503 = ~ni t() ni getUiString() n'ont été trouvées, aucun alias ajouté~

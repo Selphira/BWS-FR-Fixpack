@@ -1,0 +1,45 @@
+/**
+ * Lua function which returns a string of the interface: t() up to the patch 2.6, getUiString() since the patch 2.7.
+ *
+ * Many interface mods only know one of them. The missing one becomes an alias of the other, unless it is already
+ * defined, by the game or by a mod: EE Fixpack and Hidden Gameplay Options add t() to the patch 2.7.
+ * The condition is also checked by the game, in case the function is defined elsewhere.
+ */
+
+LAM start_report
+
+ACTION_IF (FILE_EXISTS_IN_GAME ~util.lua~) BEGIN
+	COPY_EXISTING ~util.lua~ ~override~
+		SET has_t = INDEX_BUFFER (CASE_SENSITIVE EVALUATE_BUFFER ~^[ %TAB%]*function[ %TAB%]+t[ %TAB%]*(~) >= 0 ||
+			INDEX_BUFFER (CASE_SENSITIVE EVALUATE_BUFFER ~^[ %TAB%]*t[ %TAB%]*=[ %TAB%]*\(getUiString\|function\)\b~) >= 0
+		SET has_get_ui_string = INDEX_BUFFER (CASE_SENSITIVE EVALUATE_BUFFER ~^[ %TAB%]*function[ %TAB%]+getUiString[ %TAB%]*(~) >= 0 ||
+			INDEX_BUFFER (CASE_SENSITIVE EVALUATE_BUFFER ~^[ %TAB%]*getUiString[ %TAB%]*=[ %TAB%]*\(t\|function\)\b~) >= 0
+	BUT_ONLY
+
+	ACTION_IF (has_t != has_get_ui_string) BEGIN
+		OUTER_SPRINT known ~t~
+		OUTER_SPRINT missing ~getUiString~
+		ACTION_IF (has_get_ui_string) BEGIN
+			OUTER_SPRINT known ~getUiString~
+			OUTER_SPRINT missing ~t~
+		END
+		COPY_EXISTING ~util.lua~ ~override~
+			SPRINT alias "%WNL%-- BWS-FR Fixpack: compatibility between the patches 2.6 and 2.7%WNL%if %missing% == nil and %known% ~= nil then%WNL%%TAB%%missing% = %known%%WNL%end%WNL%"
+			SET alias_length = STRING_LENGTH ~%alias%~
+			SET end_off = BUFFER_LENGTH
+			INSERT_BYTES end_off alias_length
+			WRITE_ASCIIE end_off ~%alias%~
+			SPRINT message @502
+			LPM log_fix
+		BUT_ONLY
+	END
+	ACTION_IF (NOT has_t && NOT has_get_ui_string) BEGIN
+		OUTER_SPRINT SOURCE_FILE ~UTIL.LUA~
+		OUTER_PATCH ~~ BEGIN
+			SPRINT message @503
+			LPM log_warning
+		END
+	END
+END
+
+LAM show_fix_report

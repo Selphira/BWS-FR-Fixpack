@@ -9,6 +9,8 @@
 @24  = ~Generic area fixes~
 @25  = ~Prevention of known crashes~
 @26  = ~Portrait icons of equipped items~
+@27  = ~Deletion of the resources whose name is too long~
+@28  = ~Interface compatibility between versions 2.6 and 2.7~
 
 // Component 0
 @100 = ~Can't locate the directory '%FIXPACK%'. Make sure it resides in the current directory.~
@@ -56,7 +58,11 @@ It is recommended to reinstall without one or more of the components listed belo
 @312 = ~Changelog:~
 @313 = ~... no problem found!~
 
-// Components 20 to 26
+@320 = ~Checking the limits of kits and spells...~
+@321 = ~%kit_num% single class kit(s) exceed the engine limit of 256 kits (last number: %last_kit%) and may not work. Installing fewer kits is recommended~
+@322 = ~the 49 slots %prefix%%level%01 to %prefix%%level%49 are all used: the game does not automatically offer the level %level% spells added beyond them~
+
+// Components 20 to 28
 @400 = ~[fixed] %SOURCE_FILE%: %message%~
 @401 = ~%SOURCE_FILE%: %message%~
 @402 = ~Summary: %nb_fixed% fix(es), %nb_warnings% warning(s)~
@@ -129,3 +135,8 @@ It is recommended to reinstall without one or more of the components listed belo
 @493 = ~the portrait icon %icon% (equipped effect #%index%) stayed after the item was removed (timing 1), set to timing 2 (while equipped)~
 @494 = ~the portrait icon %icon% (equipped effect #%index%) uses target %target% and timing %timing%, it may not be displayed on the wearer while the item is equipped~
 @495 = ~movable cursed item without the Cursed portrait icon (35), icon added~
+
+@500 = ~name longer than 8 characters, unusable by the game, file deleted~
+@501 = ~name longer than 8 characters, unusable by the game, but the file could not be deleted~
+@502 = ~function %missing%() was missing, alias of %known%() added for the interface mods~
+@503 = ~neither t() nor getUiString() was found, no alias added~
