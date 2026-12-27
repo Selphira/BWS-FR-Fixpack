@@ -227,6 +227,11 @@ Les erreurs dont la solution est certaine sont corrigées, les autres sont signa
   - L'icône de portrait d'un bonus accordé tant que l'objet est équipé disparaissait aussitôt (timing 0) ou restait après le retrait de l'objet (timing 1) : elle s'affiche désormais tant que l'objet est équipé
   - Un objet maudit déplaçable n'a pas l'icône « Maudit » : elle est ajoutée. Les objets impossibles à lâcher sont exclus, car des mods marquent ainsi comme maudits des objets cachés de créatures, PNJ recrutables compris
   - Signalés : les bonus d'équipement sans icône (chance, résistances, protection contre la magie, infravision, non-détection, régénération, immunité au charme, action libre, poison, vitesse, vocalisation), car l'auteur peut avoir voulu un objet sans icône, et les icônes de bonus qui ne visent pas le porteur ou utilisent un timing inhabituel
+- **Ressources au nom trop long** (composant 27)
+  - Les ressources du dossier override dont le nom dépasse 8 caractères sont inutilisables par le jeu et peuvent gêner des mods d'interface : elles sont supprimées, et restaurées si le composant est désinstallé
+  - Les fichiers LUA et MENU sont conservés
+- **Compatibilité des interfaces 2.6 et 2.7** (composant 28, également disponible sur PSTEE)
+  - La fonction `t()` de la version 2.6 s'appelle `getUiString()` depuis la 2.7 : celle qui manque est ajoutée comme alias de l'autre, sauf si un mod comme EE Fixpack l'a déjà fait
 
 - **Prévention des plantages connus** (composant 25, également disponible sur PSTEE)
   - Recherche, dans les objets, les sorts, les fichiers EFF et les créatures, les effets que l'IESDP signale comme faisant planter ou figeant le jeu ([BGEE, BG2EE, EET](https://gibberlings3.github.io/iesdp/opcodes/bgee.htm), [PSTEE](https://gibberlings3.github.io/iesdp/opcodes/pstee.htm)), ainsi que les plantages décrits dans les [formats de fichier](https://gibberlings3.github.io/iesdp/file_formats/index.htm)
@@ -250,3 +255,6 @@ Les erreurs dont la solution est certaine sont corrigées, les autres sont signa
 
 - Le fichier **splstate.ids**
   Vérifie si des identifiants supérieurs à 255 existent. Ces identifiants ne sont pas pris en compte par le moteur du jeu par certaines fonctions de script (Ex: CheckSpellState()) et cela peut provoquer divers bugs.
+- Les **limites de kits et de sorts**
+  Vérifie si des kits de classe simple dépassent la limite de 256 kits, et si les 49 emplacements de sorts d'un niveau, pour les mages ou les prêtres, sont tous occupés. Les sorts ajoutés au-delà ne sont pas proposés automatiquement par le jeu.
+
