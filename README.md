@@ -132,6 +132,7 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 - Item Revision v4beta10sd19
   - Le mod vérifie si le composant "Services etendus des temples" de Atweaks est installé, mais le numéro du composant est incorrect (600 au lieu de 510).
+  - L'armure Orc Leather et le bouclier Mirror Shield d'Ascalon's Quest Pack n'étaient pas pris en compte par les révisions des armures et des boucliers (merci [@mercurier](https://github.com/mercurier) : https://github.com/Gibberlings3/ItemRevisions/pull/27)
 
 - Olvyn Tweaks
   - La description des compétences d'arme n'était pas modifiée sous EET
