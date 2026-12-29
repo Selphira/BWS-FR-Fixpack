@@ -1,0 +1,13 @@
+--- bg1npc/phase1/tpa/bg1npc_phase1.tpa
++++ bg1npc/phase1/tpa/bg1npc_phase1.tpa
+@@ -115,6 +115,10 @@
+     SAY NAME2 @19
+     SAY UNIDENTIFIED_DESC @20
+     SAY DESC @20
++  // amulet of protection: not cumulative with the other items of protection
++  ACTION_IF (FILE_EXISTS_IN_GAME ~itemexcl.2da~) THEN BEGIN
++    APPEND ~itemexcl.2da~ ~X#IAMUL 1~ UNLESS ~X#IAMUL~
++  END
+ 
+   /* Safana's Item: */
+   COPY ~bg1npc/Phase1/ITM/X#SABOX.itm~ ~override/x#sabox.itm~

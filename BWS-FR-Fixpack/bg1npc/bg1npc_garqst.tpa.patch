@@ -1,0 +1,23 @@
+--- bg1npc/phase2/tpa/bg1npc_garqst.tpa
++++ bg1npc/phase2/tpa/bg1npc_garqst.tpa
+@@ -23,12 +23,20 @@
+    SAY NAME2 @172
+    SAY UNIDENTIFIED_DESC @173
+    SAY DESC @174
++   WRITE_LONG 0x60 1 // enchantment
+ 
+  COPY ~bg1npc/phase2/itm/X#GARCH2.itm~ ~override~
+    SAY NAME1 @172
+    SAY NAME2 @172
+    SAY UNIDENTIFIED_DESC @173
+    SAY DESC @175
++   WRITE_LONG 0x60 2 // enchantment
++
++ // magical armors: not cumulative with the items of protection
++ ACTION_IF (FILE_EXISTS_IN_GAME ~itemexcl.2da~) THEN BEGIN
++   APPEND ~itemexcl.2da~ ~X#GARCH 1~ UNLESS ~X#GARCH[ %TAB%]~
++   APPEND ~itemexcl.2da~ ~X#GARCH2 1~ UNLESS ~X#GARCH2[ %TAB%]~
++ END
+ 
+  /* creatures */
+  COPY ~bg1npc/phase2/cre/x#garar.cre~ ~override~

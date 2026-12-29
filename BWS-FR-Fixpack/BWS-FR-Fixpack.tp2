@@ -65,7 +65,7 @@
 BACKUP ~weidu_external/backup/bws-fr-fixpack~
 AUTHOR ~agb1 on shsforums.net, gibberlings3.net or forums.beamdog.com~
 
-VERSION ~20261229122158~
+VERSION ~20261229122841~
 
 ALWAYS
 	// special folders and marker file
