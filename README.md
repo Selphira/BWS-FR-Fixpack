@@ -18,6 +18,9 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 - Artaport v2.0
   - SOD n'était pas correctement détecté
 
+- Ascension v2.1.0
+  - Correction de la transformation en Écorcheur : avec EE Fixpack, les formes améliorées ne transformaient pas le personnage et leurs effets néfastes continuaient après le retour à la forme naturelle. Le pouvoir pouvait aussi être accordé en double (merci [@Sauler89](https://github.com/Sauler89) : https://github.com/Gibberlings3/Ascension/pull/23)
+
 - BG1 NPC Project v32
   - Correction d'un problème avec un dialogue : (merci [@Ychap](https://github.com/Ychap) : https://github.com/Gibberlings3/BG1NPC/pull/128)
   - Coran répétait la réplique du joueur au lieu de donner sa réponse lors de la discussion sur Briel (merci [@Jeehan-Rendar](https://github.com/Jeehan-Rendar) : https://github.com/Gibberlings3/BG1NPC/pull/149)

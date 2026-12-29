@@ -1,0 +1,11 @@
+--- ascension/powers/baf/SLAYER_DOCUMENTATION.baf
++++ ascension/powers/baf/SLAYER_DOCUMENTATION.baf
+@@ -4,7 +4,7 @@
+   HaveSpellParty(SLAYER_START)
+ THEN
+     RESPONSE #100
+-        ActionOverride(Player1,RemoveSpell(SLAYER_START)
++        ActionOverride(Player1,RemoveSpell(SLAYER_START))
+         Continue()
+ END
+ 
