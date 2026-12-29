@@ -1,0 +1,18 @@
+--- atweaks/lib/120-paladins.tpa
++++ atweaks/lib/120-paladins.tpa
+@@ -56,8 +56,13 @@
+   ACTION_IF FILE_EXISTS_IN_GAME ~%file%.2da~ BEGIN
+     COPY_EXISTING ~%file%.2da~ ~override~
+       PATCH_IF (%SOURCE_SIZE% > 0) THEN BEGIN                                      // file size sanity check (filters out 0 byte files i.e. ALLOW_MISSING)
+-        REPLACE_TEXTUALLY ~AP_RR#PALDI~ ~AP_RR#PALDI **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** ****~ // Add empty designations just to be safe
+-        REPLACE_TEXTUALLY ~GA_RR#PALCD~ ~GA_RR#PALCD **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** **** ****~ // Add empty designations just to be safe
++        COUNT_2DA_COLS clab_columns                                                // 51 on BG2EE: a fixed row of 41 was too short
++        SPRINT clab_padding ~~
++        FOR (column = 2; column < clab_columns; ++column) BEGIN
++          SPRINT clab_padding ~%clab_padding% ****~
++        END
++        REPLACE_TEXTUALLY ~AP_RR#PALDI~ ~AP_RR#PALDI%clab_padding%~
++        REPLACE_TEXTUALLY ~GA_RR#PALCD~ ~GA_RR#PALCD%clab_padding%~
+         PRETTY_PRINT_2DA
+       END
+     BUT_ONLY_IF_IT_CHANGES

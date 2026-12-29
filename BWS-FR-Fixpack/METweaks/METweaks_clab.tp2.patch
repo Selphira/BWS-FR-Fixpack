@@ -1,0 +1,121 @@
+--- METweaks/METweaks.tp2
++++ METweaks/METweaks.tp2
+@@ -7,6 +7,18 @@
+ 	OUTER_TEXT_SPRINT arbg ~bg~
+ END ELSE BEGIN
+ 	OUTER_TEXT_SPRINT arbg ~ar~
++END
++
++// Row of a CLAB table with as many columns as the table: 51 on BG2EE, a fixed row of 41 was too short
++DEFINE_PATCH_FUNCTION bwsfr_clab_row
++	INT_VAR columns = 0
++	STR_VAR entries = ~~
++	RET clab_row
++BEGIN
++	SPRINT clab_row ~%entries%~
++	FOR (column = 2; column < columns; ++column) BEGIN
++		SPRINT clab_row ~%clab_row% ****~
++	END
+ END
+ 
+ OUTER_PATCH alltheconstants BEGIN
+@@ -1664,7 +1676,8 @@
+ COPY_EXISTING ~clabpr01.2da~ ~override~
+ 	COUNT_2DA_COLS numcolumns_2
+ 	COUNT_2DA_ROWS numcolumns_2 numrows_2
+-	INSERT_2DA_ROW numrows_2 numcolumns_2 ~MERCLNOL    AP_MERCLNOL  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++	LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~MERCLNOL AP_MERCLNOL~ RET clab_row END
++	INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 	UNLESS ~MERCLNOL~
+ 
+ COPY_EXISTING ~kitlist.2da~ ~override~
+@@ -1677,7 +1690,8 @@
+ 				COPY_EXISTING ~%abilities_of_kit%.2da~ ~override~
+ 					COUNT_2DA_COLS numcolumns_2
+ 					COUNT_2DA_ROWS numcolumns_2 numrows_2
+-					INSERT_2DA_ROW numrows_2 numcolumns_2 ~MERCLNOL    AP_MERCLNOL  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++					LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~MERCLNOL AP_MERCLNOL~ RET clab_row END
++					INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 					UNLESS ~MERCLNOL~
+ 			END
+ 		END
+@@ -1687,7 +1701,8 @@
+ COPY_EXISTING ~clabrn01.2da~ ~override~
+ 	COUNT_2DA_COLS numcolumns_2
+ 	COUNT_2DA_ROWS numcolumns_2 numrows_2
+-	INSERT_2DA_ROW numrows_2 numcolumns_2 ~MERANLEV    AP_MERANLEV  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++	LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~MERANLEV AP_MERANLEV~ RET clab_row END
++	INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 	UNLESS ~MERANLEV~
+ 
+ COPY_EXISTING ~kitlist.2da~ ~override~
+@@ -1700,7 +1715,8 @@
+ 				COPY_EXISTING ~%abilities_of_kit%.2da~ ~override~
+ 					COUNT_2DA_COLS numcolumns_2
+ 					COUNT_2DA_ROWS numcolumns_2 numrows_2
+-					INSERT_2DA_ROW numrows_2 numcolumns_2 ~MERANLEV    AP_MERANLEV  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++					LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~MERANLEV AP_MERANLEV~ RET clab_row END
++					INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 					UNLESS ~MERANLEV~
+ 			END
+ 		END
+@@ -1710,7 +1726,8 @@
+ COPY_EXISTING ~clabpa01.2da~ ~override~
+ 	COUNT_2DA_COLS numcolumns_2
+ 	COUNT_2DA_ROWS numcolumns_2 numrows_2
+-	INSERT_2DA_ROW numrows_2 numcolumns_2 ~MEPALLEV    AP_MEPALLEV  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++	LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~MEPALLEV AP_MEPALLEV~ RET clab_row END
++	INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 	UNLESS ~MEPALLEV~
+ 
+ COPY_EXISTING ~kitlist.2da~ ~override~
+@@ -1723,7 +1740,8 @@
+ 				COPY_EXISTING ~%abilities_of_kit%.2da~ ~override~
+ 					COUNT_2DA_COLS numcolumns_2
+ 					COUNT_2DA_ROWS numcolumns_2 numrows_2
+-					INSERT_2DA_ROW numrows_2 numcolumns_2 ~MEPALLEV    AP_MEPALLEV  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++					LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~MEPALLEV AP_MEPALLEV~ RET clab_row END
++					INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 					UNLESS ~MEPALLEV~
+ 			END
+ 		END
+@@ -1748,7 +1766,8 @@
+ COPY_EXISTING ~clabmo01.2da~ ~override~
+ 	COUNT_2DA_COLS numcolumns_2
+ 	COUNT_2DA_ROWS numcolumns_2 numrows_2
+-	INSERT_2DA_ROW numrows_2 numcolumns_2 ~ME_ABIL1    AP_MECL851  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++	LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~ME_ABIL1 AP_MECL851~ RET clab_row END
++	INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 	UNLESS ~AP_MECL851~
+ 
+ COPY_EXISTING ~kitlist.2da~ ~override~
+@@ -1761,7 +1780,8 @@
+ 				COPY_EXISTING ~%abilities_of_kit%.2da~ ~override~
+ 					COUNT_2DA_COLS numcolumns_2
+ 					COUNT_2DA_ROWS numcolumns_2 numrows_2
+-					INSERT_2DA_ROW numrows_2 numcolumns_2 ~ME_ABIL1    AP_MECL851  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++					LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~ME_ABIL1 AP_MECL851~ RET clab_row END
++					INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 					IF_EXISTS
+ 					UNLESS ~AP_MECL851~
+ 			END
+@@ -1798,7 +1818,8 @@
+ COPY_EXISTING ~clabrn01.2da~ ~override~
+ 	COUNT_2DA_COLS numcolumns_2
+ 	COUNT_2DA_ROWS numcolumns_2 numrows_2
+-	INSERT_2DA_ROW numrows_2 numcolumns_2 ~ME_ABIL1    GA_SPCL922  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++	LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~ME_ABIL1 GA_SPCL922~ RET clab_row END
++	INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 
+ COPY_EXISTING ~kitlist.2da~ ~override~
+ 	COUNT_2DA_ROWS 10 numrows
+@@ -1810,7 +1831,8 @@
+ 				COPY_EXISTING ~%abilities_of_kit%.2da~ ~override~
+ 					COUNT_2DA_COLS numcolumns_2
+ 					COUNT_2DA_ROWS numcolumns_2 numrows_2
+-					INSERT_2DA_ROW numrows_2 numcolumns_2 ~ME_ABIL1    GA_SPCL922  ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****       ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****        ****~
++					LPF bwsfr_clab_row INT_VAR columns = numcolumns_2 STR_VAR entries = ~ME_ABIL1 GA_SPCL922~ RET clab_row END
++					INSERT_2DA_ROW numrows_2 numcolumns_2 ~%clab_row%~
+ 			END
+ 		END
+ 	END

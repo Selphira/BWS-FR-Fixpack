@@ -116,6 +116,7 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 - aTweaks v4.53
   - Compatibilité avec EE Fixpack qui supprime des entrées dans le fichier object.ids
+  - Adaptation du nombre de colonnes ajoutées aux tables de capacités des paladins qui peut varier selon les mods installés
 
 - BG1 NPC Project v32
   - Compatibilité avec EET : Correction d'entrées du journal non fermées (merci [@GraionDilach](https://github.com/GraionDilach) : https://github.com/Gibberlings3/BG1NPC/pull/127)
@@ -136,6 +137,7 @@ Un second composant, à exécuter à la toute fin de votre installation, va vér
 
 - Olvyn Tweaks
   - La description des compétences d'arme n'était pas modifiée sous EET
+  - Adaptation du nombre de colonnes ajoutées aux tables de capacités des clercs, paladins, rôdeurs et moines qui peut varier selon les mods installés
 
 - RelieveWizardSlayer.tp2 v1.7
   - Compatibilité avec "Wizard Slayer Rebalancing", le tp2 et le numéro du composant étaient incorrects
